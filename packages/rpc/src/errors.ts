@@ -11,3 +11,14 @@ export class ApiError extends Schema.TaggedError<ApiError, { readonly brand: uni
     message: Schema.String,
   },
 ) {}
+
+/**
+ * The collection or tag does not exist, or it is not public. The two cases look
+ * the same on purpose: a visitor cannot learn that a private collection exists.
+ */
+export class NotFound extends Schema.TaggedError<NotFound, { readonly brand: unique symbol }>()(
+  'NotFound',
+  {
+    message: Schema.String,
+  },
+) {}
