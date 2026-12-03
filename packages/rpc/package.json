@@ -1,5 +1,5 @@
 {
-  "name": "@template/rpc",
+  "name": "@kura/rpc",
   "private": true,
   "type": "module",
   "exports": {

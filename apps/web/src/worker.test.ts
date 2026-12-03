@@ -3,7 +3,7 @@ import worker from './worker.ts'
 
 const unused = { fetch: () => Promise.reject(new Error('Not expected in this test.')) }
 
-const request = new Request('https://template.test/api/rpc', {
+const request = new Request('https://kura.test/api/rpc', {
   method: 'POST',
   body: '{"method":"ping"}',
 })
@@ -22,7 +22,7 @@ test('the website Worker forwards API requests through the service binding', asy
   })
 
   expect(forwarded).toHaveLength(1)
-  expect(forwarded[0]?.url).toBe('https://template.test/api/rpc')
+  expect(forwarded[0]?.url).toBe('https://kura.test/api/rpc')
   expect(response.status).toBe(202)
   expect(await response.text()).toBe('from the API Worker')
 })
@@ -75,7 +75,7 @@ test.each([
     new Response('<!doctype html>', { headers: { 'Content-Type': 'text/html' } }),
   ],
 ])('a missing hashed asset that comes back as %s is not cached', async (_name, miss) => {
-  const response = await worker.fetch(new Request('https://template.test/assets/index-abc.js'), {
+  const response = await worker.fetch(new Request('https://kura.test/assets/index-abc.js'), {
     API: unused,
     ASSETS: { fetch: () => Promise.resolve(miss) },
   })
@@ -85,7 +85,7 @@ test.each([
 })
 
 test('a hashed asset that exists passes through', async () => {
-  const response = await worker.fetch(new Request('https://template.test/assets/index-abc.js'), {
+  const response = await worker.fetch(new Request('https://kura.test/assets/index-abc.js'), {
     API: unused,
     ASSETS: {
       fetch: () =>

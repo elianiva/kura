@@ -1,6 +1,6 @@
 # Repository guide
 
-This repository is a pnpm monorepo for an Effect + Effect UI application deployed to Cloudflare with Alchemy.
+Kura is a public bookmark manager, similar to Raindrop.io and Shiori. This repository is a pnpm monorepo for an Effect + Effect UI application deployed to Cloudflare with Alchemy.
 
 ## Package boundaries
 
@@ -8,7 +8,7 @@ This repository is a pnpm monorepo for an Effect + Effect UI application deploye
 - `apps/backend` is the API Worker and owns server-side behavior. `src/handler.ts` composes the RPC surface, `src/platform` owns host adapters, and `src/worker.ts` is the runtime entry.
 - `packages/rpc` contains only the typed wire contract shared by the browser and API Worker.
 - Keep Alchemy resources and deployment composition in the root `alchemy.run.ts`. App-owned `src/worker.ts` files are plain Cloudflare Worker entry modules and must not import Alchemy or declare infrastructure.
-- Do not add a domain package or product domain until the product vocabulary and boundaries are agreed.
+- Product vocabulary and boundaries are in `docs/domain.md`. Two contexts: bookmarks and publishing. Do not add an accounts context.
 
 ## Working agreements
 
@@ -24,17 +24,17 @@ This repository is a pnpm monorepo for an Effect + Effect UI application deploye
 - The website Worker rate limit fails open when its binding is missing or throws.
 - Use only `tsrs` and `effect-tsgo tsrs` (the Effect-patched `tsrs` from `@effect/tsgo`) for diagnostics. Never run `tsc` or `tsgo`; do not add `typescript` or turn on `typeCheck` in `vite.config.ts`.
 - Effect diagnostics run in `pnpm typecheck`. `vp lint` stays on Vite+'s tsrs backend, so do not patch Oxlint.
-- Run `pnpm rename <name>` once, before the first feature, to replace the template's package scope and stack name.
 
 ## Commands
 
 - `pnpm dev` runs the default Alchemy stack.
 - `pnpm check` runs Vite+ formatting, lint, and configured checks.
 - `pnpm typecheck`, `pnpm test`, and `pnpm build` run through Turbo.
-- `pnpm rename <name>` replaces the template's package scope and stack name.
 - `.agents/setup` prepares a fresh orb: Node 26, pnpm 12, `.env`, and dependencies.
 - `.agents/resume` repairs the hooks and `.env` after an orb wakes. It does not install dependencies.
 - `pnpm deploy` changes Cloudflare infrastructure. Do not run it without explicit approval. The manual `Deploy` workflow does the same thing.
+
+Read `CONTEXT.md` for the product names to use and avoid, and `docs/domain.md` for the rules, before you add product code.
 
 See `docs/architecture.md` and `docs/tooling.md` before changing workspace boundaries or tool ownership. `docs/guardrails.md` lists the rules this repository enforces and the check behind each one. `docs/recipes.md` shows the D1 and binding path, `docs/deploy.md` covers deployment, and `docs/production.md` covers the launch baseline.
 

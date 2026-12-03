@@ -89,7 +89,7 @@ export const Main = Html.component({
   update: {
     ClickedContinue: ($) => $.evolve({ ready: true }),
   },
-  head: () => [Head.title('Effect UI template')],
+  head: () => [Head.title('Kura')],
   view: (h, model) =>
     h.main
       .class(styles.page)

@@ -128,12 +128,12 @@ importers:
       '@effect/tsgo':
         specifier: 0.74.4
         version: 0.74.4
+      '@kura/rpc':
+        specifier: workspace:*
+        version: link:packages/rpc
       '@sentry/rollup-plugin':
         specifier: 11.23.0
         version: 11.23.0
-      '@template/rpc':
-        specifier: workspace:*
-        version: link:packages/rpc
       '@types/node':
         specifier: 26.6.11
         version: 26.6.11
@@ -161,21 +161,24 @@ importers:
 
   apps/backend:
     dependencies:
+      '@kura/rpc':
+        specifier: workspace:*
+        version: link:../../packages/rpc
       '@sentry/cloudflare':
         specifier: 11.23.0
         version: 11.23.0(@cloudflare/workers-types@5.20261201.1)(vite@8.3.2(@types/node@26.6.11)(yaml@2.9.1))
       '@sentry/effect':
         specifier: 11.23.0
         version: 11.23.0(effect@4.2.0)
-      '@template/rpc':
-        specifier: workspace:*
-        version: link:../../packages/rpc
       effect:
         specifier: 4.2.0
         version: 4.2.0
 
   apps/web:
     dependencies:
+      '@kura/rpc':
+        specifier: workspace:*
+        version: link:../../packages/rpc
       '@sentry/browser':
         specifier: 11.23.0
         version: 11.23.0
@@ -185,9 +188,6 @@ importers:
       '@sentry/effect':
         specifier: 11.23.0
         version: 11.23.0(effect@4.2.0)
-      '@template/rpc':
-        specifier: workspace:*
-        version: link:../../packages/rpc
       effect:
         specifier: 4.2.0
         version: 4.2.0
@@ -4194,10 +4194,40 @@ snapshots:
       - utf-8-validate
       - vite
 
+  '@vitest/browser-preview@5.1.2(vite@8.4.1(@types/node@26.6.11)(yaml@2.9.1))(vitest@5.1.2)':
+    dependencies:
+      '@testing-library/dom': 10.4.2
+      '@testing-library/user-event': 14.6.12(@testing-library/dom@10.4.2)
+      '@vitest/browser': 5.1.2(vite@8.4.1(@types/node@26.6.11)(yaml@2.9.1))(vitest@5.1.2)
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.1(@types/node@26.6.11)(yaml@2.9.1))
+    transitivePeerDependencies:
+      - bufferutil
+      - msw
+      - utf-8-validate
+      - vite
+
   '@vitest/browser@5.1.2(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(tsrs@7.1.0-beta.tsrs7)(yaml@2.9.1))(vitest@5.1.2)':
     dependencies:
       '@blazediff/core': 1.10.0
       '@vitest/mocker': 5.1.2(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(tsrs@7.1.0-beta.tsrs7)(yaml@2.9.1))
+      '@vitest/ui': 5.1.2(vitest@5.1.2)
+      '@vitest/utils': 5.1.2
+      magic-string: 1.4.5
+      pngjs: 7.0.0
+      sirv: 3.0.2
+      tinyrainbow: 3.2.0
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.1(@types/node@26.6.11)(yaml@2.9.1))
+      ws: 8.23.0
+    transitivePeerDependencies:
+      - bufferutil
+      - msw
+      - utf-8-validate
+      - vite
+
+  '@vitest/browser@5.1.2(vite@8.4.1(@types/node@26.6.11)(yaml@2.9.1))(vitest@5.1.2)':
+    dependencies:
+      '@blazediff/core': 1.10.0
+      '@vitest/mocker': 5.1.2(vite@8.4.1(@types/node@26.6.11)(yaml@2.9.1))
       '@vitest/ui': 5.1.2(vitest@5.1.2)
       '@vitest/utils': 5.1.2
       magic-string: 1.4.5

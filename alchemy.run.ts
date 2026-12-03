@@ -3,7 +3,7 @@ import { sentryRollupPlugin } from '@sentry/rollup-plugin'
 import * as Alchemy from 'alchemy'
 import * as Effect from 'effect/Effect'
 import * as Layer from 'effect/Layer'
-import { API_PREFIX } from '@template/rpc'
+import { API_PREFIX } from '@kura/rpc'
 
 // The Sentry SDK in the API and website Workers needs AsyncLocalStorage. Since
 // 2026-08-04, `nodejs_compat` is on by default, and workerd refuses the flag.
@@ -80,7 +80,7 @@ const state = Layer.unwrap(
 )
 
 export default Alchemy.Stack(
-  'effect-ui-template',
+  'kura',
   { providers: Cloudflare.providers(), state },
   Effect.gen(function* () {
     const ApiWorker = Cloudflare.Worker('Api', {

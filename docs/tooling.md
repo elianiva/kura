@@ -24,7 +24,7 @@ Dependencies are pinned to exact versions in workspace manifests and `pnpm-lock.
 
 `apps/web/panda.config.ts` holds the design tokens and global styles. Write component styles with `css()` from `#styled-system/css`. Panda extracts each literal style object at build time, so pass it values it can read statically.
 
-`panda codegen` writes `apps/web/styled-system`, which is gitignored. The root `prepare` script runs it on install, and the Vite plugin runs it again during dev and build. Run `pnpm --filter @template/web codegen` after you change the config outside the dev server.
+`panda codegen` writes `apps/web/styled-system`, which is gitignored. The root `prepare` script runs it on install, and the Vite plugin runs it again during dev and build. Run `pnpm --filter @kura/web codegen` after you change the config outside the dev server.
 
 ## TypeScript and unstable Effect APIs
 
@@ -44,7 +44,6 @@ pnpm typecheck
 pnpm test
 pnpm build
 pnpm dev
-pnpm rename my-app
 ```
 
 `pnpm deploy` modifies Cloudflare infrastructure. It is not part of routine verification. For a CI deploy, use the manual `Deploy` workflow described in [Deploy](deploy.md).

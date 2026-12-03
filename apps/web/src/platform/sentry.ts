@@ -2,7 +2,7 @@ import * as Sentry from '@sentry/browser'
 import { layerTracer } from '@sentry/effect/client'
 import { Cause, Layer } from 'effect'
 import { MessageLog, Renderer } from 'effect/ui'
-import { API_PREFIX } from '@template/rpc'
+import { API_PREFIX } from '@kura/rpc'
 
 /**
  * Errors, traces, and profiles for the browser. Nothing starts without a DSN,

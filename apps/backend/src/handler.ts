@@ -4,7 +4,7 @@ import { Cause, ErrorReporter, Schema } from 'effect'
 import * as HttpRouter from 'effect/http/HttpRouter'
 import * as Layer from 'effect/Layer'
 import { RpcSerialization, RpcServer } from 'effect/rpc'
-import { Api, ApiError, RPC_PATH } from '@template/rpc'
+import { Api, ApiError, RPC_PATH } from '@kura/rpc'
 import { SystemHandlers } from './contexts/system/handlers.ts'
 
 /**

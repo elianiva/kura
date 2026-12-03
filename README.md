@@ -1,10 +1,11 @@
-# Cafe
+# Kura
 
-Cloudflare · Alchemy · Effect UI · Effect.
+A public bookmark manager. Save links, organize them into collections, and share
+those collections with anyone through a public page. It is similar to
+[Raindrop.io](https://raindrop.io) and [Shiori](https://www.shiori.sh).
 
-A strict, extensible full-stack starter for Cloudflare Workers, Alchemy,
-Effect UI, and Effect. Cloudflare runs the code, Alchemy owns the infrastructure,
-Effect UI owns the browser, and Effect owns the server and the shared contract.
+The product vocabulary and domain boundaries are not decided yet. The code is
+still the Cloudflare · Alchemy · Effect UI · Effect starter it was created from.
 
 The website and the API are separate apps. Alchemy composes them into one
 deployment, with a service binding routing same-origin API requests to the
@@ -34,19 +35,6 @@ pnpm dev
 ```
 
 The Alchemy stack creates the website and API Workers.
-
-## Make it yours
-
-Run the rename script once, before the first feature:
-
-```sh
-pnpm rename my-app
-pnpm install
-```
-
-It updates the package scope, the Alchemy stack name, page titles, the favicon
-label, the test URL, and the README heading. It skips `pnpm-lock.yaml`; the
-install refreshes it.
 
 ## Environment
 

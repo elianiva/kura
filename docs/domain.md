@@ -1,0 +1,61 @@
+# Domain
+
+Kura is a public bookmark manager for one owner. Visitors read public
+collections and tags. The owner manages everything in `/admin`. The short
+glossary is in [CONTEXT.md](../CONTEXT.md).
+
+## Terms
+
+| Term                | Definition                                                                                                                                                                                    |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Owner**           | The one person who manages Kura. Not a modeled entity: there is no account table. Cloudflare Access decides who the owner is.                                                                 |
+| **Bookmark**        | One saved URL with a required title, an optional description, tags, and an optional collection.                                                                                               |
+| **Collection**      | A named group of bookmarks. A bookmark belongs to at most one collection.                                                                                                                     |
+| **Tag**             | Kura's own label on a bookmark. A bookmark has any number of tags. A tag name is trimmed and kebab-case: `Effect UI` becomes `effect-ui`.                                                     |
+| **Preview**         | What Kura reads from a page when the owner pastes a link: title, description, canonical URL, and suggested tags. It is a form prefill, not stored. The **refresh** button requests a new one. |
+| **Suggested tag**   | A keyword the page declares in its own meta tags. It is not a Tag until the owner accepts it.                                                                                                 |
+| **Visibility**      | `private` or `public`. Set on a collection only.                                                                                                                                              |
+| **Slug**            | The unique URL name of a collection.                                                                                                                                                          |
+| **Home page**       | `/`. Lists the public collections and public tags.                                                                                                                                            |
+| **Collection page** | `/c/:slug`. Lists the bookmarks of a public collection.                                                                                                                                       |
+| **Tag page**        | `/t/:tag`. Lists every bookmark with that tag that sits in a public collection.                                                                                                               |
+| **Admin**           | `/admin`. Where the owner manages bookmarks, collections, and tags. Behind Cloudflare Access.                                                                                                 |
+
+## Rules
+
+1. A bookmark with no collection is **unsorted**. It is always private.
+2. A bookmark is public only when its collection is public. There is no per-bookmark visibility.
+3. A URL is unique across all bookmarks. Saving it again updates the existing bookmark. Uniqueness uses the canonical URL when the page declares one.
+4. A tag page never shows a bookmark from a private collection or from unsorted. A tag with no public bookmark has no page and is not listed on the home page.
+5. Making a collection private removes it from the home page, its collection page, and every tag page immediately.
+6. Collections are flat. No nesting.
+7. Deleting a collection moves its bookmarks to unsorted. It does not delete them.
+8. When the owner pastes a URL, Kura fetches the page and returns a Preview. The owner edits the fields and saves. Kura stores what the owner saved, not the Preview. It keeps no copy of the page and never refreshes a bookmark on its own.
+9. The **refresh** button on a saved bookmark fetches a new Preview and writes its title, description, and suggested tags into the edit form. Nothing is saved until the owner saves, so the owner can keep their own edits. Refresh never changes the URL, the collection, or the existing tags.
+10. The title is required. If the Preview finds none, the owner types one.
+11. If the fetch fails or the page has no meta tags, the form opens empty. The owner can still save.
+12. Public pages and their reads need no sign-in. Visitors can only read. They copy a link by hand; there is no copy feature.
+13. Every write, every read of private data, and the Preview go through `/admin` and the admin RPC routes behind Access.
+
+## Decisions
+
+- One owner. No accounts, no handle.
+- Visibility is per collection.
+- Public tag pages exist, for filtering.
+- No archived copy and no stored snapshot. Refresh is a manual button, not a background job.
+- No import for now.
+- Cloudflare Access protects only the admin area. It is set up with Alchemy in the root `alchemy.run.ts`.
+- Two RPC groups: `public` (no auth) and `admin` (Access-only), with distinct path prefixes so the Access application matches only the admin one.
+- The backend also verifies the Access JWT on admin routes.
+- One editable `description` field. No separate note.
+- Preview limits: admin route only, no private or internal addresses, 5 second timeout, first 512 KB of HTML.
+- Meta tag order: `og:*`, then `twitter:*`, then `<title>` and `description`. Suggested tags come from `keywords` and `article:tag`.
+
+## Bounded contexts
+
+Each context defines its store interface in the backend and gets its adapter in `apps/backend/src/platform`.
+
+- **bookmarks**: bookmarks, collections, tags, and the Preview. The page fetcher is a port; its adapter lives in `platform`.
+- **publishing**: reads public collections, tags, and their bookmarks. Read-only.
+
+There is no accounts context.

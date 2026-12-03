@@ -1,5 +1,5 @@
 {
-  "name": "@template/backend",
+  "name": "@kura/backend",
   "private": true,
   "type": "module",
   "scripts": {
@@ -7,9 +7,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@kura/rpc": "workspace:*",
     "@sentry/cloudflare": "11.23.0",
     "@sentry/effect": "11.23.0",
-    "@template/rpc": "workspace:*",
     "effect": "4.2.0"
   }
 }

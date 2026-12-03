@@ -1,10 +1,10 @@
 {
-  "name": "effect-ui-cloudflare-template",
+  "name": "kura",
   "private": true,
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
-    "prepare": "pnpm --filter @template/web codegen && lefthook install",
+    "prepare": "pnpm --filter @kura/web codegen && lefthook install",
     "dev": "alchemy dev",
     "build": "turbo run build",
     "check": "vp check",
@@ -22,8 +22,8 @@
     "@effect/language-service": "0.87.5",
     "@effect/platform-node": "4.2.0",
     "@effect/tsgo": "0.74.4",
+    "@kura/rpc": "workspace:*",
     "@sentry/rollup-plugin": "11.23.0",
-    "@template/rpc": "workspace:*",
     "@types/node": "26.6.11",
     "alchemy": "2.0.0-beta.88",
     "effect": "4.2.0",
