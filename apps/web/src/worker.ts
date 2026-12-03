@@ -51,8 +51,10 @@ const hashedAsset = async (request: Request, env: Environment): Promise<Response
 }
 
 /**
- * Only requests under `/assets/` and the API prefix reach this module (see `runWorkerFirst`
- * in `alchemy.run.ts`). Every other path is served from the static assets.
+ * Only requests under `/assets/` and `API_WORKER_PATHS` reach this module (see `runWorkerFirst`
+ * in `alchemy.run.ts`): the API, the MCP server, OAuth discovery, and the text views of the public
+ * pages. Every other path is served from the static assets. Each forwarded request counts
+ * against the per-IP limit.
  */
 export default Sentry.withSentry(
   (env: Environment) => ({

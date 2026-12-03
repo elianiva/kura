@@ -10,6 +10,9 @@ rule and its check in the same commit.
 | Wire contract    | Only `packages/rpc` declares RPC groups, schemas, declared errors, and path prefixes.                                                                                      | `apps/backend/src/boundaries.test.ts` and architecture    |
 | Unstable APIs    | Unstable Effect APIs are allowed only in the files named by a tsconfig override.                                                                                           | `effect-tsgo tsrs --noEmit` during `pnpm typecheck`       |
 | Routing          | The API prefix has one definition.                                                                                                                                         | `packages/rpc/src/paths.ts`, imported by `alchemy.run.ts` |
+| Worker routes    | Every path the API Worker serves is listed once in `API_WORKER_PATHS`; the SPA routes stay static.                                                                         | `apps/web/src/worker.test.ts`                             |
+| Access audiences | `/mcp` accepts only the MCP application's token, the admin RPC only the admin application's.                                                                               | `apps/backend/src/worker.test.ts`, `mcp.test.ts`          |
+| Public text      | Markdown pages, `llms.txt`, and the sitemap show no private collection, unsorted bookmark, or private tag.                                                                 | `apps/backend/src/site.test.ts`                           |
 | API surface      | The API Worker has no public URL.                                                                                                                                          | `workersDev: false` in `alchemy.run.ts`                   |
 | Telemetry        | Only the app edges import Sentry. Contexts use `Effect.withSpan`, Cloudflare traces stay off, and `ApiError` stays out of the issue stream.                                | `apps/backend/src/boundaries.test.ts` and review          |
 | Rate limits      | The website Worker limits each IP and fails open when the limiter is missing or down.                                                                                      | `apps/web/src/worker.test.ts`                             |
@@ -31,6 +34,9 @@ composition root, Worker entry, and Worker test:
   }
 }
 ```
+
+`src/mcp.ts` and its test allow `effect/ai` and `effect/http`, and `src/site.ts`
+allows `effect/http`: the MCP server and the text views are HTTP edges.
 
 `apps/web` allows `effect/ui` in all of `src/`, because every `effect/ui` module
 is unstable. It allows `effect/rpc` and `effect/http` in `src/platform/**/*.ts`

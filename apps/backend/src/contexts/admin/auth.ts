@@ -13,7 +13,7 @@ export class AccessVerifier extends Context.Service<
 >()('kura/backend/AccessVerifier') {}
 
 /** Cloudflare Access sends its signed token in this header. */
-const TOKEN_HEADER = 'cf-access-jwt-assertion'
+export const TOKEN_HEADER = 'cf-access-jwt-assertion'
 
 /** Verifies the token before any admin handler runs, and provides the owner to it. */
 export const AdminAuthLive = Layer.effect(

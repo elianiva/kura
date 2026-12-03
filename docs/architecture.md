@@ -2,7 +2,7 @@
 
 ## Runtime boundaries
 
-`apps/web` and `apps/backend` are separate deployable applications. The browser sends requests to the website origin. The website Worker forwards `/api/*` requests to the API Worker through an Alchemy-managed service binding. Alchemy deploys both Workers in one stack.
+`apps/web` and `apps/backend` are separate deployable applications. The browser sends requests to the website origin. The website Worker forwards `/api/*`, `/mcp`, the OAuth discovery paths, and the text views of the public pages to the API Worker through an Alchemy-managed service binding. Alchemy deploys both Workers in one stack.
 
 ```text
 Browser / Effect UI
@@ -21,16 +21,39 @@ The service binding is a deployment concern. Business handlers must not depend o
 
 ## Request routing
 
-`packages/rpc/src/paths.ts` owns `API_PREFIX` and `RPC_PATH`. `alchemy.run.ts` derives the website's `runWorkerFirst` rule from `API_PREFIX`, so the path that the contract declares and the path that the deployment routes cannot drift apart.
+`packages/rpc/src/paths.ts` owns every path the API Worker serves: `API_PREFIX`, the RPC paths, `MCP_PATH`, the Markdown suffix, and `API_WORKER_PATHS`, the list of `runWorkerFirst` rules. `alchemy.run.ts` passes that list to the website, so the paths the API serves and the paths the deployment routes cannot drift apart. `apps/web/src/worker.test.ts` checks which paths match.
 
-The website Worker therefore receives only requests under that prefix, and forwards them to the API Worker through the service binding. Every other path is served from the static assets, including the client-side fallback for unmatched routes.
+| Path                                                                                   | Served by                                     |
+| -------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `/api/rpc`, `/api/admin/rpc`                                                           | Effect RPC (`handler.ts`)                     |
+| `/mcp`                                                                                 | MCP server (`mcp.ts`), after the Access check |
+| `/.well-known/oauth-protected-resource/mcp`, `/.well-known/oauth-authorization-server` | OAuth discovery fallback (`mcp.ts`)           |
+| `/index.md`, `/c/:slug.md`, `/t/:tag.md`, `/llms.txt`, `/sitemap.xml`, `/robots.txt`   | Text views (`site.ts`)                        |
+| `/assets/*`                                                                            | Static assets, through the website Worker     |
+| Everything else                                                                        | Static assets and the SPA fallback            |
+
+The website Worker receives only those paths. It applies the per-IP limit to everything it forwards, then hands the request to the API Worker. The SPA routes `/c/:slug` and `/t/:tag` stay static: only the `.md` suffix reaches the API.
 
 The API Worker sets `workersDev: false`. The website origin is its only public surface, so a caller cannot skip the website Worker by addressing the API directly.
 
+## MCP server and agents
+
+`apps/backend/src/mcp.ts` serves `/mcp` with Effect's `McpServer.layerHttpRequestScoped`: each POST runs its own server and leaves nothing behind, which fits a Worker. It speaks MCP `2026-07-28`, which has no sessions. A small adapter in the same file answers the 2025 `initialize` handshake without a session and rewrites later 2025 requests into the 2026 form, so clients that have not moved to 2026 still connect.
+
+Each tool calls `BookmarkOperations` in the bookmarks context, the same service the admin RPC handlers call. No rule lives in the MCP layer; it only names collections by slug and formats results as text for a model.
+
+Before the router sees a request to `/mcp`, the API Worker verifies the `Cf-Access-Jwt-Assertion` header against the MCP Access application's audience. A missing or wrong token gets `401` with `WWW-Authenticate: Bearer resource_metadata="<origin>/.well-known/oauth-protected-resource/mcp"`, so a client can start OAuth even when Access did not answer first.
+
+## Text views
+
+`apps/backend/src/site.ts` serves the Markdown pages, `/llms.txt`, `/sitemap.xml`, and `/robots.txt`. The renderers in `contexts/publishing/text.ts` take only what `PublishingStore` returns, so they cannot show a private collection or an unsorted bookmark. Responses are not cached, so a visibility change shows at once.
+
 ## Backend composition
 
-`apps/backend/src/handler.ts` owns the RPC composition. `handlerFor` takes one
-handler layer per context and returns a web handler. The default input is the
+`apps/backend/src/handler.ts` owns the composition of the RPC groups, the MCP
+server, the OAuth discovery routes, and the text views. `handlerFor` takes the
+stores, the page fetcher, and one Access verifier per application, and returns a
+web handler. The default input is the
 real set. A test passes a fake layer and never starts the Worker.
 
 A context defines the store interface it needs. `apps/backend/src/platform`

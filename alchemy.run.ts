@@ -4,7 +4,7 @@ import * as Alchemy from 'alchemy'
 import * as Effect from 'effect/Effect'
 import * as Layer from 'effect/Layer'
 import { Stage } from 'alchemy/Stage'
-import { ADMIN_API_PREFIX, ADMIN_PAGE_PREFIX, API_PREFIX } from '@kura/rpc'
+import { ADMIN_API_PREFIX, ADMIN_PAGE_PREFIX, API_WORKER_PATHS, MCP_PATH } from '@kura/rpc'
 
 // The Sentry SDK in the API and website Workers needs AsyncLocalStorage. Since
 // 2026-08-04, `nodejs_compat` is on by default, and workerd refuses the flag.
@@ -82,6 +82,28 @@ const DOMAIN = 'kura.elianiva.com'
  * Zero Trust team hostname (`<team>.cloudflareaccess.com`). `OWNER_EMAIL` is the
  * one address the policy lets in.
  */
+/**
+ * Redirect URIs an MCP client may register through dynamic client registration
+ * on the MCP Access application. Any `localhost` and `127.0.0.1` URI is allowed
+ * as well, which covers Claude Code, the MCP Inspector, and VS Code's loopback
+ * flow. Add a client's callback here and deploy; custom schemes must match
+ * exactly. See docs/deploy.md.
+ */
+const MCP_REDIRECT_URIS = [
+  // Claude (web, desktop, and mobile custom connectors).
+  'https://claude.ai/api/mcp/auth_callback',
+  'https://claude.com/api/mcp/auth_callback',
+  // Cursor: the desktop app uses localhost:8787; older releases use the custom scheme.
+  'https://cursor.com/agents/mcp/oauth/callback',
+  'cursor://anysphere.cursor-mcp/oauth/callback',
+  // VS Code, when it does not use its loopback flow.
+  'https://vscode.dev/redirect',
+  'https://insiders.vscode.dev/redirect',
+  // ChatGPT connectors: a stable callback, or one per connection.
+  'https://chatgpt.com/connector_platform_oauth_redirect',
+  'https://chatgpt.com/connector/oauth/*',
+]
+
 const requireEnv = (name: string) =>
   Effect.gen(function* () {
     const value = process.env[name]
@@ -132,6 +154,30 @@ export default Alchemy.Stack(
             sessionDuration: '24h',
           })
         : undefined
+    // A second application for the MCP server, with its own audience: an admin
+    // token is refused on /mcp and an MCP token is refused on the admin API.
+    // Managed OAuth makes Access the authorization server for MCP clients.
+    const mcpAccess =
+      teamDomain && ownerEmail
+        ? yield* Cloudflare.Access.Application('Mcp', {
+            type: 'self_hosted',
+            name: 'Kura MCP',
+            destinations: [{ type: 'public', uri: `${DOMAIN}${MCP_PATH}` }],
+            policies: [{ decision: 'allow', name: 'Owner', include: [{ email: ownerEmail }] }],
+            sessionDuration: '24h',
+            oauthConfiguration: {
+              enabled: true,
+              // Short access tokens; the client refreshes them for two weeks.
+              grant: { accessTokenLifetime: '15m', sessionDuration: '336h' },
+              dynamicClientRegistration: {
+                enabled: true,
+                allowAnyOnLocalhost: true,
+                allowAnyOnLoopback: true,
+                allowedUris: MCP_REDIRECT_URIS,
+              },
+            },
+          })
+        : undefined
 
     const ApiWorker = Cloudflare.Worker('Api', {
       main: './apps/backend/src/worker.ts',
@@ -139,7 +185,13 @@ export default Alchemy.Stack(
       dev: { port: 1337 },
       env: {
         DB: Database,
-        ...(teamDomain && access && { ACCESS_TEAM_DOMAIN: teamDomain, ACCESS_AUD: access.aud }),
+        ...(teamDomain &&
+          access &&
+          mcpAccess && {
+            ACCESS_TEAM_DOMAIN: teamDomain,
+            ACCESS_AUD: access.aud,
+            ACCESS_MCP_AUD: mcpAccess.aud,
+          }),
         ...(dev && { ACCESS_DEV_EMAIL: 'owner@kura.local' }),
         ...sentryEnv,
       },
@@ -157,7 +209,9 @@ export default Alchemy.Stack(
       env: { API: ApiWorker, ...sentryEnv, ...rateLimits },
       assets: {
         notFoundHandling: 'single-page-application',
-        runWorkerFirst: [`${API_PREFIX}/*`, '/assets/*'],
+        // The API, the MCP server, OAuth discovery, and the text views of the
+        // public pages go to the website Worker, which hands them to the API.
+        runWorkerFirst: [...API_WORKER_PATHS, '/assets/*'],
       },
       ...(prod && { domain: { name: DOMAIN } }),
       compatibility,

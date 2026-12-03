@@ -23,6 +23,12 @@ const handlerForEnv = (env: Env) => {
           aud: env.ACCESS_AUD,
           devEmail: env.ACCESS_DEV_EMAIL,
         }),
+        mcpVerifier: accessVerifier({
+          teamDomain: env.ACCESS_TEAM_DOMAIN,
+          aud: env.ACCESS_MCP_AUD,
+          devEmail: env.ACCESS_DEV_EMAIL,
+        }),
+        teamDomain: env.ACCESS_TEAM_DOMAIN,
       }),
     }
   }

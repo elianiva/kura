@@ -20,6 +20,8 @@ glossary is in [CONTEXT.md](../CONTEXT.md).
 | **Collection page** | `/c/:slug`. Lists the bookmarks of a public collection.                                                                                                                                       |
 | **Tag page**        | `/t/:tag`. Lists every bookmark with that tag that sits in a public collection.                                                                                                               |
 | **Admin**           | `/admin`. Where the owner manages bookmarks, collections, and tags. Behind Cloudflare Access.                                                                                                 |
+| **MCP server**      | `/mcp`. The owner's agent reads and changes everything the admin can, through MCP tools. Behind its own Access application; the agent signs in with OAuth.                                    |
+| **Markdown page**   | The text version of a public page: `/index.md`, `/c/:slug.md`, and `/t/:tag.md`. `/llms.txt` and `/sitemap.xml` list them.                                                                    |
 
 ## Rules
 
@@ -34,8 +36,10 @@ glossary is in [CONTEXT.md](../CONTEXT.md).
 9. The **refresh** button on a saved bookmark fetches a new Preview and writes its title, description, and suggested tags into the edit form. Nothing is saved until the owner saves, so the owner can keep their own edits. Refresh never changes the URL, the collection, or the existing tags.
 10. The title is required. If the Preview finds none, the owner types one.
 11. If the fetch fails or the page has no meta tags, the form opens empty. The owner can still save.
-12. Public pages and their reads need no sign-in. Visitors can only read. They copy a link by hand; there is no copy feature.
-13. Every write, every read of private data, and the Preview go through `/admin` and the admin RPC routes behind Access.
+12. Public pages, their Markdown pages, and their reads need no sign-in. Visitors can only read. They copy a link by hand; there is no copy feature.
+13. Every write, every read of private data, and the Preview go through `/admin`, the admin RPC routes, or the MCP server, all behind Access.
+14. A Markdown page shows exactly what its public page shows. A private collection, an unsorted bookmark, and a tag with no public bookmark have no Markdown page; each answers the same 404 as a missing page.
+15. The MCP server applies every rule above in the same way as `/admin`. A tool names a collection by its slug and a bookmark by its id. Saving a URL that is already saved through the MCP server keeps every field the agent leaves out.
 
 ## Decisions
 
@@ -44,9 +48,11 @@ glossary is in [CONTEXT.md](../CONTEXT.md).
 - Public tag pages exist, for filtering.
 - No archived copy and no stored snapshot. Refresh is a manual button, not a background job.
 - No import for now.
-- Cloudflare Access protects only the admin area. It is set up with Alchemy in the root `alchemy.run.ts`.
+- Cloudflare Access protects only the admin area and the MCP server, with one application each. It is set up with Alchemy in the root `alchemy.run.ts`.
+- The MCP server signs in through Access managed OAuth. Access is the authorization server; Kura stores no token and has no client registry.
+- The two Access applications have different audiences, so an admin token is refused on `/mcp` and an MCP token on the admin API.
 - Two RPC groups: `public` (no auth) and `admin` (Access-only), with distinct path prefixes so the Access application matches only the admin one.
-- The backend also verifies the Access JWT on admin routes.
+- The backend also verifies the Access JWT on admin routes and on `/mcp`, each against its own application's audience.
 - One editable `description` field. No separate note.
 - Preview limits: admin route only, no private or internal addresses, 5 second timeout, first 512 KB of HTML.
 - Meta tag order: `og:*`, then `twitter:*`, then `<title>` and `description`. Suggested tags come from `keywords` and `article:tag`.
@@ -55,7 +61,7 @@ glossary is in [CONTEXT.md](../CONTEXT.md).
 
 Each context defines its store interface in the backend and gets its adapter in `apps/backend/src/platform`.
 
-- **bookmarks**: bookmarks, collections, tags, and the Preview. The page fetcher is a port; its adapter lives in `platform`.
-- **publishing**: reads public collections, tags, and their bookmarks. Read-only.
+- **bookmarks**: bookmarks, collections, tags, and the Preview. The page fetcher is a port; its adapter lives in `platform`. `BookmarkOperations` holds every rule; the admin RPC handlers and the MCP tools both call it.
+- **publishing**: reads public collections, tags, and their bookmarks, and renders the Markdown pages, `/llms.txt`, and the sitemap from them. Read-only.
 
 There is no accounts context.

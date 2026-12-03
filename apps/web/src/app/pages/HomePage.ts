@@ -1,7 +1,8 @@
 import { Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 import { Component, Head, UiSchema } from 'effect/ui'
-import { Html } from 'effect/ui/html'
+import { Html, HtmlHead } from 'effect/ui/html'
+import { HOME_MARKDOWN_PATH } from '@kura/rpc'
 import { cx } from '#styled-system/css'
 import { GetHome } from '../queries.ts'
 import { AppRoute } from '../routes.ts'
@@ -16,7 +17,10 @@ export const HomePageNoDeps = Html.component({
 }).make({
   init: () => ({}),
   update: {},
-  head: () => [Head.title('Kura')],
+  head: () => [
+    Head.title('Kura'),
+    HtmlHead.link({ rel: 'alternate', type: 'text/markdown', href: HOME_MARKDOWN_PATH }),
+  ],
   view: (h) => {
     const home = h.queries.home
     const total = AsyncResult.isSuccess(home)

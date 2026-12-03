@@ -60,13 +60,13 @@ deploys. Run the `CI` workflow by hand on `main` to redeploy the current commit.
 Add these repository secrets (or variables, where the workflow allows) before
 the first push to `main`:
 
-| Name                                                                   | Purpose                                                                                                                      |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`                                                 | Workers Scripts: Edit, D1: Edit, Access: Apps and Policies: Edit, Workers Routes and DNS: Edit for the zone.                 |
-| `CLOUDFLARE_ACCOUNT_ID`                                                | The account ID.                                                                                                              |
-| `OWNER_EMAIL`                                                          | The one address Cloudflare Access lets into `/admin`.                                                                        |
-| `ACCESS_TEAM_DOMAIN`                                                   | The Zero Trust team hostname, such as `team.cloudflareaccess.com` (not your own domain). The deploy refuses any other shape. |
-| `VITE_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Optional. Without them Sentry stays off.                                                                                     |
+| Name                                                                   | Purpose                                                                                                                                                                              |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CLOUDFLARE_API_TOKEN`                                                 | Workers Scripts: Edit, D1: Edit, Access: Apps and Policies: Edit, Workers Routes and DNS: Edit for the zone. The Access permission also covers managed OAuth on the MCP application. |
+| `CLOUDFLARE_ACCOUNT_ID`                                                | The account ID.                                                                                                                                                                      |
+| `OWNER_EMAIL`                                                          | The one address Cloudflare Access lets into `/admin` and `/mcp`.                                                                                                                     |
+| `ACCESS_TEAM_DOMAIN`                                                   | The Zero Trust team hostname, such as `team.cloudflareaccess.com` (not your own domain). The deploy refuses any other shape.                                                         |
+| `VITE_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Optional. Without them Sentry stays off.                                                                                                                                             |
 
 Create an environment named `production` in the repository settings. Add a
 required reviewer there if you want a human gate before each deploy.
@@ -82,11 +82,68 @@ exist in the Cloudflare account. The API Worker keeps `workersDev: false`.
 
 ## Cloudflare Access
 
-Access protects `/admin` and `/api/admin` only. Public pages and `/api/rpc` stay
-open. `alchemy.run.ts` declares one self-hosted Access application with a single
-allow policy for `OWNER_EMAIL`. The API Worker also verifies the Access token on
-every admin call, against `ACCESS_TEAM_DOMAIN` and the application's audience.
-Under `alchemy dev`, Access is skipped and the owner is `owner@kura.local`.
+Access protects `/admin`, `/api/admin`, and `/mcp`. Public pages, their Markdown
+pages, `/api/rpc`, and the OAuth discovery paths stay open. `alchemy.run.ts`
+declares two self-hosted Access applications, each with a single allow policy for
+`OWNER_EMAIL`:
+
+- **Kura admin** covers `/admin` and `/api/admin`. Its audience is `ACCESS_AUD`.
+- **Kura MCP** covers `/mcp` and has managed OAuth on. Its audience is
+  `ACCESS_MCP_AUD`. Access tokens last 15 minutes; the client refreshes them for
+  two weeks before the owner signs in again.
+
+The API Worker verifies the Access token on every admin call and every `/mcp`
+request, each against its own application's audience, so a token for one is
+refused by the other. Under `alchemy dev`, Access is skipped for both and the
+owner is `owner@kura.local`.
+
+### MCP clients and redirect URIs
+
+With managed OAuth, Access is the authorization server: it serves discovery,
+dynamic client registration, PKCE, and refresh. Kura stores no token. A client
+may register only these redirect URIs:
+
+- Any `localhost` or `127.0.0.1` URI, on any port. This covers Claude Code,
+  Cursor's desktop app (`localhost:8787`), VS Code (`127.0.0.1:33418`), and the
+  MCP Inspector.
+- The list in `MCP_REDIRECT_URIS` in `alchemy.run.ts`: Claude
+  (`claude.ai` and `claude.com`), Cursor's web callback and its older
+  `cursor://` scheme, `vscode.dev`, and ChatGPT.
+
+To allow another client, find the `redirect_uri` it sends (the address bar of
+the failed sign-in shows it), add it to `MCP_REDIRECT_URIS`, and deploy. An
+`https` URI may end in `/*`; a custom scheme must match exactly.
+
+### Connect an agent
+
+Use `https://kura.elianiva.com/mcp` as the server URL. The client opens a
+browser for the Access sign-in, then lists the tools.
+
+- **Claude** (web, desktop, mobile): Settings > Connectors > Add custom
+  connector, and paste the URL.
+- **Claude Code**: `claude mcp add --transport http kura https://kura.elianiva.com/mcp`.
+- **Cursor**: add `{ "mcpServers": { "kura": { "url": "https://kura.elianiva.com/mcp" } } }`
+  to `~/.cursor/mcp.json`.
+- **VS Code**: run **MCP: Add Server**, choose HTTP, and paste the URL.
+
+### Check OAuth after a deploy
+
+Managed OAuth discovery and registration happen at the Cloudflare edge, so only a
+deployed stack can prove them:
+
+```sh
+# Access, not the Worker, should answer 401 with a WWW-Authenticate header.
+curl -si -X POST https://kura.elianiva.com/mcp | sed -n '1,/^\r$/p'
+# Discovery must be reachable without a token. A `kura-metadata: fallback`
+# header means the Worker answered instead of Access.
+curl -si https://kura.elianiva.com/.well-known/oauth-authorization-server
+curl -si https://kura.elianiva.com/.well-known/oauth-protected-resource/mcp
+# The admin token must not open /mcp: with a browser cookie for /admin, a
+# request to /mcp still answers 401.
+```
+
+Then connect with the MCP Inspector (`npx @modelcontextprotocol/inspector`) or
+Claude Code and call `get_library`.
 
 ## Secrets and environment variables
 

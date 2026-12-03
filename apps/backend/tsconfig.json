@@ -11,6 +11,14 @@
             "options": {
               "allowedUnstableApis": ["effect/rpc", "effect/http", "effect/ErrorReporter"]
             }
+          },
+          {
+            "include": ["src/site.ts"],
+            "options": { "allowedUnstableApis": ["effect/http"] }
+          },
+          {
+            "include": ["src/mcp.ts", "src/mcp.test.ts"],
+            "options": { "allowedUnstableApis": ["effect/ai", "effect/http"] }
           }
         ]
       }

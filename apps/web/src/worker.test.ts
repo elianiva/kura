@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { API_WORKER_PATHS } from '@kura/rpc'
 import worker from './worker.ts'
 
 const unused = { fetch: () => Promise.reject(new Error('Not expected in this test.')) }
@@ -97,4 +98,37 @@ test('a hashed asset that exists passes through', async () => {
 
   expect(response.status).toBe(200)
   expect(await response.text()).toBe('export {}')
+})
+
+/** Cloudflare's `runWorkerFirst` matching: `*` is any run of characters, and nothing else is special. */
+const reachesWorker = (path: string) =>
+  API_WORKER_PATHS.some((rule) =>
+    new RegExp(
+      `^${rule
+        .split('*')
+        .map((part) => part.replace(/[.+?^${}()|[\]\\/-]/g, '\\$&'))
+        .join('.*')}$`,
+    ).test(path),
+  )
+
+test.each([
+  ['/api/rpc', true],
+  ['/api/admin/rpc', true],
+  ['/mcp', true],
+  ['/.well-known/oauth-protected-resource/mcp', true],
+  ['/.well-known/oauth-authorization-server', true],
+  ['/.well-known/cloudflare-access-protected-resource/mcp', true],
+  ['/llms.txt', true],
+  ['/sitemap.xml', true],
+  ['/robots.txt', true],
+  ['/index.md', true],
+  ['/c/reading-list.md', true],
+  ['/t/effect-ui.md', true],
+  ['/', false],
+  ['/c/reading-list', false],
+  ['/t/effect-ui', false],
+  ['/admin', false],
+  ['/favicon.svg', false],
+])('%s reaches the website Worker: %s', (path, expected) => {
+  expect(reachesWorker(path)).toBe(expected)
 })

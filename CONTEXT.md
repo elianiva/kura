@@ -13,7 +13,9 @@ Kura is a public bookmark manager for one owner. Full rules: `docs/domain.md`.
 - **Visibility**: `private` or `public`, on a collection only.
 - **Unsorted**: bookmarks with no collection. Always private.
 - **Admin**: `/admin` and the `admin` RPC group. Behind Cloudflare Access.
-- **Public**: the home page, `/c/:slug`, `/t/:tag`, and the `public` RPC group. No sign-in.
+- **MCP server**: `/mcp`. The owner's agent manages the library through its tools. Behind a second Access application, with OAuth.
+- **Public**: the home page, `/c/:slug`, `/t/:tag`, their Markdown pages, and the `public` RPC group. No sign-in.
+- **Markdown page**: the text version of a public page, at its path plus `.md`. The home page's is `/index.md`. `/llms.txt` lists them.
 
 ## Names to avoid
 
@@ -29,3 +31,5 @@ Kura is a public bookmark manager for one owner. Full rules: `docs/domain.md`.
 | nested collection, subfolder            | Not supported                   |
 | per-bookmark visibility                 | Not supported                   |
 | archive, cached copy                    | Not supported                   |
+| API key, personal token, bot account    | MCP server, signed in by OAuth  |
+| export, feed, plain-text mode           | Markdown page                   |

@@ -67,6 +67,12 @@ const ownerVerifier: Parameters<typeof handlerFor>[0]['verifier'] = (token) =>
     ? Effect.succeed({ email: 'owner@kura.test' })
     : Effect.fail(new Unauthorized({ message: 'Sign in through Cloudflare Access.' }))
 
+/** The MCP application's token has another audience, so the admin group refuses it. */
+const mcpVerifier: Parameters<typeof handlerFor>[0]['verifier'] = (token) =>
+  token === 'mcp-token'
+    ? Effect.succeed({ email: 'owner@kura.test' })
+    : Effect.fail(new Unauthorized({ message: 'The Access token is not valid.' }))
+
 const noPages: PageFetcher['Service'] = () =>
   Effect.fail(new PageFetchError({ reason: 'failed', message: 'offline' }))
 
@@ -76,6 +82,7 @@ const handlerWith = (store: PublishingStore['Service'] = emptyStore) =>
     bookmarks: d1BookmarkStore(testDatabase().runner),
     fetcher: noPages,
     verifier: ownerVerifier,
+    mcpVerifier: mcpVerifier,
   })
 
 const callPublic = <A, E>(
@@ -141,9 +148,11 @@ const callAdmin = (headers?: Record<string, string>) =>
 test('an admin call without a valid Access token is Unauthorized', async () => {
   const result = await callAdmin()
   const wrong = await callAdmin({ 'cf-access-jwt-assertion': 'forged' })
+  const mcp = await callAdmin({ 'cf-access-jwt-assertion': 'mcp-token' })
 
   expect(result).toMatchObject({ _tag: 'Unauthorized' })
   expect(wrong).toMatchObject({ _tag: 'Unauthorized' })
+  expect(mcp).toMatchObject({ _tag: 'Unauthorized' })
 })
 
 test('an admin call with a valid Access token sees the owner', async () => {
@@ -216,6 +225,7 @@ const kura = (fetcher: PageFetcher['Service'] = noPages) => {
     bookmarks: d1BookmarkStore(runner),
     fetcher,
     verifier: ownerVerifier,
+    mcpVerifier: mcpVerifier,
     newId: () => `id-${++next}`,
   })
   const admin = <A, E>(

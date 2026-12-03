@@ -7,6 +7,9 @@ those collections with anyone through a public page. It is similar to
 Visitors read public collections and tags. The owner manages bookmarks,
 collections, and tags in `/admin`, behind Cloudflare Access: paste a URL and Kura
 reads the page's title, description, and suggested tags into the form. The
+owner's agent (Claude, Cursor, VS Code, ChatGPT) can do the same through the MCP
+server at `/mcp`, after an OAuth sign-in through Cloudflare Access. Agents that do
+not run JavaScript read the public pages as Markdown: start at `/llms.txt`. The
 vocabulary and rules are in [CONTEXT.md](CONTEXT.md) and
 [docs/domain.md](docs/domain.md).
 
@@ -25,8 +28,8 @@ It also includes:
 ## Apps and packages
 
 - `apps/web` — Effect UI application, website Worker, and static assets.
-- `apps/backend` — Effect RPC handlers, the API Worker entry, and the platform adapters.
-- `packages/rpc` — the wire contract: RPC groups, schemas, declared errors, and the API path prefix.
+- `apps/backend` — Effect RPC handlers, the MCP server, the Markdown pages, the API Worker entry, and the platform adapters.
+- `packages/rpc` — the wire contract: RPC groups, schemas, declared errors, and the paths the API Worker serves.
 
 ## Get started
 

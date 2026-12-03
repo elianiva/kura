@@ -1,8 +1,10 @@
 import { Option, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 import { Component, Head, UiSchema } from 'effect/ui'
-import { Html } from 'effect/ui/html'
+import { Html, HtmlHead } from 'effect/ui/html'
+import { MARKDOWN_SUFFIX } from '@kura/rpc'
 import { GetCollection } from '../queries.ts'
+import { AppRoute } from '../routes.ts'
 import { styles } from '../styles.ts'
 import { BookmarkList, Overprint, Pending } from '../views.ts'
 
@@ -23,6 +25,16 @@ export const CollectionPageNoDeps = Html.component({
           ? 'Not found'
           : props.slug,
     ),
+    // Only a public collection has a Markdown version.
+    ...(AsyncResult.isSuccess(queries.collection)
+      ? [
+          HtmlHead.link({
+            rel: 'alternate',
+            type: 'text/markdown',
+            href: `${AppRoute.Collection.href({ params: { slug: props.slug } })}${MARKDOWN_SUFFIX}`,
+          }),
+        ]
+      : []),
   ],
   view: (h) =>
     AsyncResult.match(h.queries.collection, {

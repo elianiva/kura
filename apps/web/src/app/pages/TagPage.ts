@@ -1,8 +1,10 @@
 import { Option, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 import { Component, Head, UiSchema } from 'effect/ui'
-import { Html } from 'effect/ui/html'
+import { Html, HtmlHead } from 'effect/ui/html'
+import { MARKDOWN_SUFFIX } from '@kura/rpc'
 import { GetTag } from '../queries.ts'
+import { AppRoute } from '../routes.ts'
 import { styles } from '../styles.ts'
 import { BookmarkList, Overprint, Pending } from '../views.ts'
 
@@ -21,6 +23,16 @@ export const TagPageNoDeps = Html.component({
         ? 'Not found'
         : props.tag,
     ),
+    // Only a tag with a public bookmark has a Markdown version.
+    ...(AsyncResult.isSuccess(queries.tag)
+      ? [
+          HtmlHead.link({
+            rel: 'alternate',
+            type: 'text/markdown',
+            href: `${AppRoute.Tag.href({ params: { tag: props.tag } })}${MARKDOWN_SUFFIX}`,
+          }),
+        ]
+      : []),
   ],
   view: (h) =>
     AsyncResult.match(h.queries.tag, {
