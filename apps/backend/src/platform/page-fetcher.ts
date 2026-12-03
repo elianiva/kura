@@ -9,6 +9,15 @@ const MAX_REDIRECTS = 5
 const failed = (message: string) => new PageFetchError({ reason: 'failed', message })
 const refused = (message: string) => new PageFetchError({ reason: 'refused', message })
 
+/** The status of a refused page, in words for the owner. */
+const statusProblem = (status: number) => {
+  if (status === 401 || status === 403 || status === 429)
+    return `The site refused Kura (${status}).`
+  if (status === 404 || status === 410) return `The page was not found (${status}).`
+  if (status >= 500) return `The site had an error (${status}).`
+  return `The page answered ${status}.`
+}
+
 /** Reads at most `limit` bytes of the body, then cancels the rest of the download. */
 const readHead = async (response: Response, limit: number): Promise<Uint8Array> => {
   const reader = response.body?.getReader()
@@ -81,7 +90,7 @@ export const pageFetcher =
           }
           if (!response.ok) {
             await response.body?.cancel().catch(() => undefined)
-            throw failed(`The page answered ${response.status}.`)
+            throw failed(statusProblem(response.status))
           }
           const contentType = response.headers.get('content-type') ?? ''
           if (!/text\/html|application\/xhtml\+xml/i.test(contentType)) {
@@ -99,6 +108,6 @@ export const pageFetcher =
           : failed(
               cause instanceof Error && cause.name === 'TimeoutError'
                 ? 'The page took longer than 5 seconds.'
-                : String(cause),
+                : 'Kura could not reach the site.',
             ),
     })

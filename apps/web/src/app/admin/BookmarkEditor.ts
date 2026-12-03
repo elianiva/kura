@@ -103,7 +103,7 @@ export const BookmarkEditorNoDeps = Html.component({
           description: preview.description ?? draft.description,
         }),
         suggested: preview.suggestedTags.filter((tag) => !tags.has(tag)),
-        notice: null,
+        notice: preview.problem,
       }).run(HtmlCommand.focus(TitleField, () => BookmarkEditorMessage.Focused()))
     },
     // Rule 11: the form stays as it is and the owner can still save.

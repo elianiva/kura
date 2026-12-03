@@ -81,12 +81,17 @@ export const CollectionInput = Schema.Struct({
 })
 export type CollectionInput = typeof CollectionInput.Type
 
-/** What Kura read from a page. A form prefill: never stored. Empty fields are `null`. */
+/**
+ * What Kura read from a page. A form prefill: never stored. Empty fields are
+ * `null`. `problem` says in a few words why the page gave nothing or less than
+ * expected, such as a blocked request or a page without a title; the form still opens.
+ */
 export const Preview = Schema.Struct({
   url: Schema.String,
   title: Schema.NullOr(Schema.String),
   description: Schema.NullOr(Schema.String),
   suggestedTags: Schema.Array(Schema.String),
+  problem: Schema.NullOr(Schema.String),
 })
 export type Preview = typeof Preview.Type
 

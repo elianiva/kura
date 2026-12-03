@@ -303,7 +303,16 @@ export const BookmarksPanelNoDeps = Html.component({
             })
             .value(model.quickUrl)
             .on('input', ({ value }) => Message.ChangedQuickUrl({ value }))
-            .on('paste', ({ text }) => Message.PastedQuickUrl({ text })),
+            // A pasted URL opens the form, so the bar must not keep it: the paste is
+            // cancelled. Any other paste goes in as typed.
+            .on(
+              'paste',
+              ({ text }) =>
+                model.quickUrl.trim() === '' && looksLikeUrl(text)
+                  ? Message.PastedQuickUrl({ text })
+                  : undefined,
+              { preventDefault: true },
+            ),
           h.button.class(cx(styles.button, styles.primary)).attr('type', 'submit').children('Add'),
         ),
       model.alert !== null &&

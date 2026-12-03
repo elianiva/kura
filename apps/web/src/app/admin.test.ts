@@ -65,7 +65,13 @@ const fakeAdmin = (
     adminLibraryGet: () => Effect.sync(() => library),
     adminPreviewGet: ({ url }: { url: string }) =>
       Effect.succeed(
-        options.previews?.[url] ?? { url, title: null, description: null, suggestedTags: [] },
+        options.previews?.[url] ?? {
+          url,
+          title: null,
+          description: null,
+          suggestedTags: [],
+          problem: null,
+        },
       ),
     adminBookmarkSave: (input: BookmarkInput) =>
       Effect.gen(function* () {
@@ -167,6 +173,7 @@ test('pasting a URL reads its Preview into the form, and a suggestion becomes a 
         title: 'A good post',
         description: 'About Effect',
         suggestedTags: ['effect', 'typescript'],
+        problem: null,
       },
     },
   })
@@ -255,6 +262,7 @@ test('refresh writes the title and suggestions but keeps the URL and the tags', 
         title: 'Effect – the docs',
         description: null,
         suggestedTags: ['typescript', 'effect'],
+        problem: null,
       },
     },
   })
@@ -281,6 +289,34 @@ test('refresh writes the title and suggestions but keeps the URL and the tags', 
     url: 'https://effect.website/',
     tags: ['typescript'],
   })
+})
+
+test('a Preview that could not read the page says why, and the form still saves', async () => {
+  const admin = fakeAdmin({
+    previews: {
+      'https://blocked.example/': {
+        url: 'https://blocked.example/',
+        title: null,
+        description: null,
+        suggestedTags: [],
+        problem: 'The site refused Kura (403).',
+      },
+    },
+  })
+  await run(
+    '/admin',
+    admin,
+    Effect.gen(function* () {
+      const play = yield* mountApp
+      yield* play.type(quickUrl, 'https://blocked.example/')
+      yield* play.submit(quickUrl)
+
+      yield* play.expect(HtmlLocator.role('status')).toHaveText('The site refused Kura (403).')
+      yield* play.type(textbox('Title'), 'Typed by hand')
+      yield* play.click(button('Save'))
+    }),
+  )
+  expect(admin.sent[0]).toMatchObject({ url: 'https://blocked.example/', title: 'Typed by hand' })
 })
 
 test('moving a bookmark to unsorted updates the collection counts at once', () =>

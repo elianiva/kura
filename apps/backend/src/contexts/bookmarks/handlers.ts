@@ -151,13 +151,29 @@ export const BookmarkHandlers = AdminRpc.toLayer(
               error.reason === 'refused'
                 ? invalid(error.message)
                 : Effect.logWarning('A Preview fetch failed.', error).pipe(
-                    Effect.as({ ok: false as const }),
+                    Effect.as({ ok: false as const, problem: error.message }),
                   ),
             ),
           )
-          // A failed fetch or a page with no meta tags opens the form empty (rule 11).
-          if (!page.ok || page.page.html === null) {
-            return { url: url.href, title: null, description: null, suggestedTags: [] }
+          // A failed fetch or a page with no meta tags opens the form empty (rule 11),
+          // and the Preview says why.
+          if (!page.ok) {
+            return {
+              url: url.href,
+              title: null,
+              description: null,
+              suggestedTags: [],
+              problem: page.problem,
+            }
+          }
+          if (page.page.html === null) {
+            return {
+              url: url.href,
+              title: null,
+              description: null,
+              suggestedTags: [],
+              problem: 'The link is not a web page Kura can read.',
+            }
           }
           const finalUrl = new URL(page.page.url)
           const parsed = parsePreview(page.page.html, finalUrl)
@@ -171,6 +187,10 @@ export const BookmarkHandlers = AdminRpc.toLayer(
             title: parsed.title,
             description: parsed.description,
             suggestedTags: parsed.suggestedTags,
+            problem:
+              parsed.title === null && parsed.description === null
+                ? 'The page has no title or description.'
+                : null,
           }
         }).pipe(Effect.withSpan('adminPreviewGet')),
     })

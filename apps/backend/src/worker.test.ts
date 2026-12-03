@@ -383,19 +383,25 @@ test('renaming a tag merges it into an existing one, and deleting it keeps the b
   expect(library.bookmarks).toHaveLength(2)
 })
 
-test('a Preview reads the page, prefers its canonical URL, and opens empty when the fetch fails', async () => {
+test('a Preview reads the page, prefers its canonical URL, and says why when it reads nothing', async () => {
   const pages: PageFetcher['Service'] = (url) =>
     url.hostname === 'down.example'
       ? Effect.fail(new PageFetchError({ reason: 'failed', message: 'timeout' }))
-      : Effect.succeed({
-          url: url.href,
-          html: `<title>Plain</title><meta property="og:title" content="From OG">
+      : url.hostname === 'image.example'
+        ? Effect.succeed({ url: url.href, html: null })
+        : url.hostname === 'bare.example'
+          ? Effect.succeed({ url: url.href, html: '<p>hello</p>' })
+          : Effect.succeed({
+              url: url.href,
+              html: `<title>Plain</title><meta property="og:title" content="From OG">
             <link rel="canonical" href="/post"><meta name="keywords" content="Effect UI, web">`,
-        })
+            })
   const { admin } = kura(pages)
 
   const preview = await admin((c) => c.adminPreviewGet({ url: 'https://blog.example/post?utm=x' }))
   const down = await admin((c) => c.adminPreviewGet({ url: 'https://down.example' }))
+  const image = await admin((c) => c.adminPreviewGet({ url: 'https://image.example/a.png' }))
+  const bare = await admin((c) => c.adminPreviewGet({ url: 'https://bare.example/' }))
   const refused = await admin((c) =>
     Effect.flip(c.adminPreviewGet({ url: 'http://127.0.0.1/admin' })),
   )
@@ -405,13 +411,17 @@ test('a Preview reads the page, prefers its canonical URL, and opens empty when 
     title: 'From OG',
     description: null,
     suggestedTags: ['effect-ui', 'web'],
+    problem: null,
   })
   expect(down).toEqual({
     url: 'https://down.example/',
     title: null,
     description: null,
     suggestedTags: [],
+    problem: 'timeout',
   })
+  expect(image.problem).toBe('The link is not a web page Kura can read.')
+  expect(bare).toMatchObject({ title: null, problem: 'The page has no title or description.' })
   expect(refused).toMatchObject({
     _tag: 'Invalid',
     message: 'Kura does not read private or internal addresses.',

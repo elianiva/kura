@@ -76,8 +76,14 @@ test('a response that is not HTML gives no HTML, and an error status fails', asy
     }),
     'https://img.example/a.png',
   )
-  const gone = await read(fetchWith({}), 'https://gone.example/')
+  const status = (code: number) =>
+    read(
+      fetchWith({ 'https://s.example/': () => new Response('x', { status: code }) }),
+      'https://s.example/',
+    )
 
   expect(image).toMatchObject({ success: { html: null } })
-  expect(gone).toMatchObject({ failure: { reason: 'failed', message: 'The page answered 404.' } })
+  expect(await status(404)).toMatchObject({ failure: { message: 'The page was not found (404).' } })
+  expect(await status(403)).toMatchObject({ failure: { message: 'The site refused Kura (403).' } })
+  expect(await status(503)).toMatchObject({ failure: { message: 'The site had an error (503).' } })
 })
