@@ -53,60 +53,40 @@ Alchemy state documentation instead of removing the resource by hand.
 
 ## Deploy from CI
 
-The repository ships `.github/workflows/deploy.yml`. It is manual on purpose: a
-template should not deploy itself when someone pushes.
+The `deploy` job in `.github/workflows/ci.yml` runs on every push to `main`,
+after `check`, `typecheck`, `test`, and `build` pass. A pull request never
+deploys. Run the `CI` workflow by hand on `main` to redeploy the current commit.
 
-1. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as repository secrets.
-   The workflow also reads `CLOUDFLARE_ACCOUNT_ID` from a repository variable if
-   you prefer.
-2. Add `VITE_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and
-   `SENTRY_PROJECT` if you want Sentry. The workflow sets
-   `VITE_SENTRY_RELEASE` to the commit. Sentry is optional: without a DSN the
-   deploy ships with the SDK off, and without the token, org, and project the
-   source maps are not uploaded.
-3. Create an environment named `production` in the repository settings. Add the
-   same secrets there if you want the environment to own them.
-4. Run the `Deploy` workflow from the Actions tab.
+Add these repository secrets (or variables, where the workflow allows) before
+the first push to `main`:
 
-The workflow runs `pnpm install --frozen-lockfile`, then
-`pnpm exec alchemy deploy --stage prod --yes`. It does not run the checks. Let
-the `CI` workflow pass on the same commit before you deploy, or add a
-`workflow_run` trigger after you are comfortable with the pipeline.
+| Name                                                                   | Purpose                                                                                                      |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `CLOUDFLARE_API_TOKEN`                                                 | Workers Scripts: Edit, D1: Edit, Access: Apps and Policies: Edit, Workers Routes and DNS: Edit for the zone. |
+| `CLOUDFLARE_ACCOUNT_ID`                                                | The account ID.                                                                                              |
+| `OWNER_EMAIL`                                                          | The one address Cloudflare Access lets into `/admin`.                                                        |
+| `ACCESS_TEAM_DOMAIN`                                                   | The Zero Trust team hostname, such as `team.cloudflareaccess.com`.                                           |
+| `VITE_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Optional. Without them Sentry stays off.                                                                     |
 
-To deploy on every push to `main`, change the trigger to:
+Create an environment named `production` in the repository settings. Add a
+required reviewer there if you want a human gate before each deploy.
 
-```yaml
-on:
-  push:
-    branches: [main]
-```
-
-Keep the `production` environment approval if you want a human gate.
+The prod stage fails when `OWNER_EMAIL` or `ACCESS_TEAM_DOMAIN` is missing, so a
+misconfigured deploy never ships an unprotected admin area.
 
 ## Custom domain
 
-Only the `prod` stage should attach the public domain. Add it to the `Website`
-resource in `alchemy.run.ts`:
+The `prod` stage attaches `kura.elianiva.com` to the website Worker through the
+`DOMAIN` constant in `alchemy.run.ts`. The `elianiva.com` zone must already
+exist in the Cloudflare account. The API Worker keeps `workersDev: false`.
 
-```ts
-const Website = Cloudflare.Website.Vite('Website', {
-  rootDir: 'apps/web',
-  main: 'src/worker.ts',
-  env: { API: ApiWorker, ...sentryEnv, ...rateLimits },
-  assets: { runWorkerFirst: [`${API_PREFIX}/*`] },
-  ...(stage === 'prod' && {
-    domain: {
-      name: 'example.com',
-      redirects: ['www.example.com'],
-    },
-  }),
-  compatibility,
-  observability,
-})
-```
+## Cloudflare Access
 
-The zone must already exist in the Cloudflare account. The API Worker keeps
-`workersDev: false`; remove that line only when the API needs its own hostname.
+Access protects `/admin` and `/api/admin` only. Public pages and `/api/rpc` stay
+open. `alchemy.run.ts` declares one self-hosted Access application with a single
+allow policy for `OWNER_EMAIL`. The API Worker also verifies the Access token on
+every admin call, against `ACCESS_TEAM_DOMAIN` and the application's audience.
+Under `alchemy dev`, Access is skipped and the owner is `owner@kura.local`.
 
 ## Secrets and environment variables
 

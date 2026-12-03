@@ -46,8 +46,8 @@ pnpm build
 pnpm dev
 ```
 
-`pnpm deploy` modifies Cloudflare infrastructure. It is not part of routine verification. For a CI deploy, use the manual `Deploy` workflow described in [Deploy](deploy.md).
+`pnpm deploy` modifies Cloudflare infrastructure. It is not part of routine verification. A push to `main` deploys through CI, as [Deploy](deploy.md) describes.
 
 ## CI
 
-`.github/workflows/ci.yml` runs each check in its own job and restores `.turbo/cache` for typecheck, test, and build. `.github/workflows/deploy.yml` is manual and runs `alchemy deploy --stage prod --yes`.
+`.github/workflows/ci.yml` runs each check in its own job and restores `.turbo/cache` for typecheck, test, and build. Its `deploy` job runs `alchemy deploy --stage prod --yes` on `main` after the four checks pass.

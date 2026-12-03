@@ -3,7 +3,8 @@ import { sentryRollupPlugin } from '@sentry/rollup-plugin'
 import * as Alchemy from 'alchemy'
 import * as Effect from 'effect/Effect'
 import * as Layer from 'effect/Layer'
-import { API_PREFIX } from '@kura/rpc'
+import { Stage } from 'alchemy/Stage'
+import { ADMIN_API_PREFIX, ADMIN_PAGE_PREFIX, API_PREFIX } from '@kura/rpc'
 
 // The Sentry SDK in the API and website Workers needs AsyncLocalStorage. Since
 // 2026-08-04, `nodejs_compat` is on by default, and workerd refuses the flag.
@@ -72,6 +73,22 @@ const observability = {
   traces: { enabled: false },
 }
 
+/** The production hostname. Only the `prod` stage attaches it. */
+const DOMAIN = 'kura.elianiva.com'
+
+/**
+ * Cloudflare Access protects the admin page and the admin API, and nothing else:
+ * visitors read the public pages without signing in. `ACCESS_TEAM_DOMAIN` is the
+ * Zero Trust team hostname (`<team>.cloudflareaccess.com`). `OWNER_EMAIL` is the
+ * one address the policy lets in.
+ */
+const requireEnv = (name: string) =>
+  Effect.gen(function* () {
+    const value = process.env[name]
+    if (value) return value
+    return yield* Effect.die(new Error(`${name} is required for the prod stage.`))
+  })
+
 const state = Layer.unwrap(
   Effect.gen(function* () {
     const dev = yield* Alchemy.ALCHEMY_DEV.pipe(Effect.orDie)
@@ -83,11 +100,43 @@ export default Alchemy.Stack(
   'kura',
   { providers: Cloudflare.providers(), state },
   Effect.gen(function* () {
+    const stage = yield* Stage
+    const dev = yield* Alchemy.ALCHEMY_DEV.pipe(Effect.orDie)
+    const prod = stage === 'prod'
+
+    const Database = yield* Cloudflare.D1.Database('Database', {
+      migrations: './apps/backend/migrations',
+    })
+
+    // The API Worker verifies the Access token itself, so a mistake in the
+    // Access application cannot expose the admin API. A stage without Access
+    // refuses every admin call. Local dev skips Access and names a fake owner.
+    const teamDomain = prod ? yield* requireEnv('ACCESS_TEAM_DOMAIN') : undefined
+    const ownerEmail = prod ? yield* requireEnv('OWNER_EMAIL') : undefined
+    const access =
+      teamDomain && ownerEmail
+        ? yield* Cloudflare.Access.Application('Admin', {
+            type: 'self_hosted',
+            name: 'Kura admin',
+            destinations: [
+              { type: 'public', uri: `${DOMAIN}${ADMIN_PAGE_PREFIX}` },
+              { type: 'public', uri: `${DOMAIN}${ADMIN_API_PREFIX}` },
+            ],
+            policies: [{ decision: 'allow', name: 'Owner', include: [{ email: ownerEmail }] }],
+            sessionDuration: '24h',
+          })
+        : undefined
+
     const ApiWorker = Cloudflare.Worker('Api', {
       main: './apps/backend/src/worker.ts',
       // A stable local URL for the service binding. The website takes 5173.
       dev: { port: 1337 },
-      env: { ...sentryEnv },
+      env: {
+        DB: Database,
+        ...(teamDomain && access && { ACCESS_TEAM_DOMAIN: teamDomain, ACCESS_AUD: access.aud }),
+        ...(dev && { ACCESS_DEV_EMAIL: 'owner@kura.local' }),
+        ...sentryEnv,
+      },
       ...apiBuild,
       compatibility,
       observability,
@@ -104,6 +153,7 @@ export default Alchemy.Stack(
         notFoundHandling: 'single-page-application',
         runWorkerFirst: [`${API_PREFIX}/*`, '/assets/*'],
       },
+      ...(prod && { domain: { name: DOMAIN } }),
       compatibility,
       observability,
     })

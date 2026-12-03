@@ -32,7 +32,7 @@ Kura is a public bookmark manager, similar to Raindrop.io and Shiori. This repos
 - `pnpm typecheck`, `pnpm test`, and `pnpm build` run through Turbo.
 - `.agents/setup` prepares a fresh orb: Node 26, pnpm 12, `.env`, and dependencies.
 - `.agents/resume` repairs the hooks and `.env` after an orb wakes. It does not install dependencies.
-- `pnpm deploy` changes Cloudflare infrastructure. Do not run it without explicit approval. The manual `Deploy` workflow does the same thing.
+- `pnpm deploy` changes Cloudflare infrastructure. Do not run it without explicit approval. The `deploy` job in `.github/workflows/ci.yml` runs it on every push to `main` after the checks pass.
 
 Read `CONTEXT.md` for the product names to use and avoid, and `docs/domain.md` for the rules, before you add product code.
 

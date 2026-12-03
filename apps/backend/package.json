@@ -10,6 +10,7 @@
     "@kura/rpc": "workspace:*",
     "@sentry/cloudflare": "11.23.0",
     "@sentry/effect": "11.23.0",
-    "effect": "4.2.0"
+    "effect": "4.2.0",
+    "jose": "^6.2.19"
   }
 }

@@ -1,7 +1,29 @@
 import * as Sentry from '@sentry/cloudflare'
-import { handler, type Env } from './handler.ts'
+import { handlerFor, type Env } from './handler.ts'
+import { accessVerifier } from './platform/access.ts'
+import { d1PublishingStore } from './platform/d1-publishing-store.ts'
 
 export type { Env }
+
+/** Built from the bindings once, then reused for every request the isolate serves. */
+let built: Readonly<{ env: Env; handler: ReturnType<typeof handlerFor> }> | undefined
+
+const handlerForEnv = (env: Env) => {
+  if (built?.env !== env) {
+    built = {
+      env,
+      handler: handlerFor({
+        store: d1PublishingStore(env.DB),
+        verifier: accessVerifier({
+          teamDomain: env.ACCESS_TEAM_DOMAIN,
+          aud: env.ACCESS_AUD,
+          devEmail: env.ACCESS_DEV_EMAIL,
+        }),
+      }),
+    }
+  }
+  return built.handler
+}
 
 export default Sentry.withSentry(
   (env: Env) => ({
@@ -15,6 +37,6 @@ export default Sentry.withSentry(
   {
     // The incoming request carries the browser's trace headers. The service binding passes the
     // same headers on, so one trace covers the browser, the website Worker, and the API Worker.
-    fetch: (request: Request) => handler.handler(request),
+    fetch: (request: Request, env: Env) => handlerForEnv(env).handler(request),
   },
 )

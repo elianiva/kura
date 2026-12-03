@@ -173,6 +173,9 @@ importers:
       effect:
         specifier: 4.2.0
         version: 4.2.0
+      jose:
+        specifier: ^6.2.19
+        version: 6.2.19
 
   apps/web:
     dependencies:
@@ -2353,6 +2356,9 @@ packages:
   javascript-stringify@2.1.0:
     resolution: {integrity: sha512-JVAfqNPTvNq3sB/VHQJAFxN/sPgKnsKrCwyRt15zwNCdrMMJDdcEOdubuy+DuJYYdm0ox1J4uzEuYKkN+9yhVg==}
 
+  jose@6.2.19:
+    resolution: {integrity: sha512-NnThKzdK4dJTUQOBoMB0bF3Xmw4EtbFTo4xzeLaoBwcuOdBVDQcKB3/86DUTWjVMXkZOdaqZVo2OU6DllhS+9Q==}
+
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
 
@@ -4485,6 +4491,8 @@ snapshots:
       is-extglob: 2.1.1
 
   javascript-stringify@2.1.0: {}
+
+  jose@6.2.19: {}
 
   js-tokens@4.0.0: {}
 

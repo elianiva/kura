@@ -4,14 +4,24 @@ import { Cause, ErrorReporter, Schema } from 'effect'
 import * as HttpRouter from 'effect/http/HttpRouter'
 import * as Layer from 'effect/Layer'
 import { RpcSerialization, RpcServer } from 'effect/rpc'
-import { Api, ApiError, RPC_PATH } from '@kura/rpc'
-import { SystemHandlers } from './contexts/system/handlers.ts'
+import { AdminRpc, ApiError, ADMIN_RPC_PATH, PUBLIC_RPC_PATH, PublicRpc } from '@kura/rpc'
+import { AdminHandlers } from './contexts/admin/handlers.ts'
+import { AccessVerifier, AdminAuthLive } from './contexts/admin/auth.ts'
+import { PublishingHandlers } from './contexts/publishing/handlers.ts'
+import { PublishingStore } from './contexts/publishing/store.ts'
+import type { SqlRunner } from './platform/sql.ts'
 
 /**
  * The bindings the stack gives the API Worker. Sentry is optional: without a DSN
  * the SDK stays off and the Worker still serves the contract.
  */
 export type Env = Readonly<{
+  DB: SqlRunner
+  /** The Access team hostname and the application's audience tag. Set on the prod stage. */
+  ACCESS_TEAM_DOMAIN?: string
+  ACCESS_AUD?: string
+  /** Set by `alchemy dev` only: skips Access and names the owner. */
+  ACCESS_DEV_EMAIL?: string
   SENTRY_DSN?: string
   SENTRY_RELEASE?: string
 }>
@@ -43,30 +53,39 @@ const SentryErrors = ErrorReporter.layer(
 const SentryLive = Layer.mergeAll(SentryErrors, layerTracer, layerLogger)
 
 /**
- * The dependencies the RPC surface needs. Each context contributes one handler
- * layer. A store or a host adapter is added here, never imported by a context.
- *
- * The default is the real composition. A test passes a fake layer to replace
- * one context without starting the Worker.
+ * The dependencies the RPC surface needs: a store for visitors' reads and a
+ * verifier for the owner's Access token. The Worker supplies the real ones from
+ * its bindings. A test passes fakes and never starts the Worker.
  */
 export type HandlerInput = Readonly<{
-  system: typeof SystemHandlers
+  store: PublishingStore['Service']
+  verifier: AccessVerifier['Service']
 }>
 
-const defaults: HandlerInput = { system: SystemHandlers }
+export const handlerFor = (input: HandlerInput) => {
+  const publicApi = RpcServer.layerHttp({
+    group: PublicRpc,
+    path: PUBLIC_RPC_PATH,
+    protocol: 'http',
+  }).pipe(
+    Layer.provide(PublishingHandlers),
+    Layer.provide(Layer.succeed(PublishingStore, input.store)),
+  )
 
-export const handlerFor = (input: HandlerInput = defaults) =>
-  HttpRouter.toWebHandler(
-    RpcServer.layerHttp({
-      group: Api,
-      path: RPC_PATH,
-      protocol: 'http',
-    }).pipe(
-      Layer.provide(input.system),
+  const adminApi = RpcServer.layerHttp({
+    group: AdminRpc,
+    path: ADMIN_RPC_PATH,
+    protocol: 'http',
+  }).pipe(
+    Layer.provide(AdminHandlers),
+    Layer.provide(AdminAuthLive),
+    Layer.provide(Layer.succeed(AccessVerifier, input.verifier)),
+  )
+
+  return HttpRouter.toWebHandler(
+    Layer.mergeAll(publicApi, adminApi).pipe(
       Layer.provideMerge(RpcSerialization.layerJson),
       Layer.provide(SentryLive),
     ),
   )
-
-/** The Worker's handler. Tests build their own with `handlerFor`. */
-export const handler = handlerFor()
+}

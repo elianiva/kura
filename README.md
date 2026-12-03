@@ -68,8 +68,8 @@ pnpm build
 ## Deploy
 
 `pnpm deploy` deploys the default stack to Cloudflare with the `prod` stage. Read
-[Deploy](docs/deploy.md) for the token, state store, custom domain, and the manual
-CI workflow.
+[Deploy](docs/deploy.md) for the token, state store, custom domain, and the CI
+deploy job.
 
 The API Worker has no `workers.dev` URL. The website reaches it through its service binding, so the RPC endpoint has one public origin. Remove `workersDev: false` in `alchemy.run.ts` when the API needs its own URL or custom domain.
 
@@ -81,7 +81,7 @@ The API Worker has no `workers.dev` URL. The website reaches it through its serv
 - Read [Adding a feature](docs/extending.md) for the path from contract to handler to UI.
 - Read [Recipes](docs/recipes.md) for a D1-backed store and a new binding.
 - Read [Production](docs/production.md) for headers, rate limits, error reporting, and launch checks.
-- Read [Deploy](docs/deploy.md) for the first deploy and the manual CI workflow.
+- Read [Deploy](docs/deploy.md) for the first deploy and the CI deploy job.
 
 ## License
 

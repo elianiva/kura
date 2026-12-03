@@ -1,5 +1,5 @@
-export { AdminRpc, AdminSession } from './admin.ts'
-export { ApiError, NotFound } from './errors.ts'
+export { AdminAuth, AdminRpc, AdminSession, Owner } from './admin.ts'
+export { ApiError, NotFound, Unauthorized } from './errors.ts'
 export {
   ADMIN_API_PREFIX,
   ADMIN_PAGE_PREFIX,

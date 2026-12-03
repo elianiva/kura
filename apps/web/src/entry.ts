@@ -1,7 +1,9 @@
 import { Effect, Layer } from 'effect'
-import { BrowserHost } from 'effect/ui/html'
-import { Main, styles } from './app/main.ts'
-import { ApiRpc } from './platform/rpc.ts'
+import { Router } from 'effect/ui'
+import { BrowserHost, BrowserRouter } from 'effect/ui/html'
+import { Main } from './app/main.ts'
+import { AppRoute } from './app/routes.ts'
+import { AdminRpc, PublicRpc } from './platform/rpc.ts'
 import { crashReporter, slowReporter, startSentry, tracerLayer } from './platform/sentry.ts'
 import './styles.css'
 
@@ -17,18 +19,14 @@ addEventListener('vite:preloadError', () => {
 })
 
 const App = Layer.suspend(() =>
-  BrowserHost.mount(Main, {}, document.getElementById('root')!, {
-    fallback: (_failure, h) =>
-      h.main
-        .class(styles.page)
-        .children(
-          h.h1.children('Something went wrong.'),
-          h.p.children('Reload the page to retry.'),
-        ),
-  }),
+  BrowserHost.mount(Main, Router.props(AppRoute), document.getElementById('root')!, {
+    fallback: (_failure, h) => h.p.children('Something went wrong. Reload the page.'),
+  }).pipe(Layer.provide(BrowserRouter.layer({ routes: AppRoute }))),
 )
 
-Layer.mergeAll(App, ApiRpc.layer, tracerLayer, crashReporter, slowReporter).pipe(
+App.pipe(
+  Layer.provide([PublicRpc.layer, AdminRpc.layer]),
+  Layer.merge(Layer.mergeAll(tracerLayer, crashReporter, slowReporter)),
   Layer.launch,
   Effect.runFork,
 )

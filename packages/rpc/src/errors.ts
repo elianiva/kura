@@ -22,3 +22,11 @@ export class NotFound extends Schema.TaggedError<NotFound, { readonly brand: uni
     message: Schema.String,
   },
 ) {}
+
+/** The request carries no valid Cloudflare Access token. The admin group answers every call with it. */
+export class Unauthorized extends Schema.TaggedError<
+  Unauthorized,
+  { readonly brand: unique symbol }
+>()('Unauthorized', {
+  message: Schema.String,
+}) {}
