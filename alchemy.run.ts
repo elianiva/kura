@@ -112,6 +112,12 @@ export default Alchemy.Stack(
     // Access application cannot expose the admin API. A stage without Access
     // refuses every admin call. Local dev skips Access and names a fake owner.
     const teamDomain = prod ? yield* requireEnv('ACCESS_TEAM_DOMAIN') : undefined
+    // The token's issuer is `https://<team>.cloudflareaccess.com`. Any other value
+    // makes the API Worker refuse every admin call, so fail the deploy instead.
+    if (teamDomain !== undefined && !/^[a-z0-9-]+\.cloudflareaccess\.com$/.test(teamDomain))
+      return yield* Effect.die(
+        new Error('ACCESS_TEAM_DOMAIN must look like team.cloudflareaccess.com, without https://.'),
+      )
     const ownerEmail = prod ? yield* requireEnv('OWNER_EMAIL') : undefined
     const access =
       teamDomain && ownerEmail

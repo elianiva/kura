@@ -60,13 +60,13 @@ deploys. Run the `CI` workflow by hand on `main` to redeploy the current commit.
 Add these repository secrets (or variables, where the workflow allows) before
 the first push to `main`:
 
-| Name                                                                   | Purpose                                                                                                      |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `CLOUDFLARE_API_TOKEN`                                                 | Workers Scripts: Edit, D1: Edit, Access: Apps and Policies: Edit, Workers Routes and DNS: Edit for the zone. |
-| `CLOUDFLARE_ACCOUNT_ID`                                                | The account ID.                                                                                              |
-| `OWNER_EMAIL`                                                          | The one address Cloudflare Access lets into `/admin`.                                                        |
-| `ACCESS_TEAM_DOMAIN`                                                   | The Zero Trust team hostname, such as `team.cloudflareaccess.com`.                                           |
-| `VITE_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Optional. Without them Sentry stays off.                                                                     |
+| Name                                                                   | Purpose                                                                                                                      |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`                                                 | Workers Scripts: Edit, D1: Edit, Access: Apps and Policies: Edit, Workers Routes and DNS: Edit for the zone.                 |
+| `CLOUDFLARE_ACCOUNT_ID`                                                | The account ID.                                                                                                              |
+| `OWNER_EMAIL`                                                          | The one address Cloudflare Access lets into `/admin`.                                                                        |
+| `ACCESS_TEAM_DOMAIN`                                                   | The Zero Trust team hostname, such as `team.cloudflareaccess.com` (not your own domain). The deploy refuses any other shape. |
+| `VITE_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Optional. Without them Sentry stays off.                                                                                     |
 
 Create an environment named `production` in the repository settings. Add a
 required reviewer there if you want a human gate before each deploy.
