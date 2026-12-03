@@ -4,14 +4,17 @@ A public bookmark manager. Save links, organize them into collections, and share
 those collections with anyone through a public page. It is similar to
 [Raindrop.io](https://raindrop.io) and [Shiori](https://www.shiori.sh).
 
-The product vocabulary and domain boundaries are not decided yet. The code is
-still the Cloudflare · Alchemy · Effect UI · Effect starter it was created from.
+Visitors read public collections and tags. The owner manages bookmarks,
+collections, and tags in `/admin`, behind Cloudflare Access: paste a URL and Kura
+reads the page's title, description, and suggested tags into the form. The
+vocabulary and rules are in [CONTEXT.md](CONTEXT.md) and
+[docs/domain.md](docs/domain.md).
 
 The website and the API are separate apps. Alchemy composes them into one
 deployment, with a service binding routing same-origin API requests to the
 backend.
 
-The starter also includes:
+It also includes:
 
 - An Effect RPC client that is already wired into the app.
 - Sentry errors, traces, and profiles in the browser, and errors and traces in

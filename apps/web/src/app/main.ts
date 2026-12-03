@@ -35,7 +35,10 @@ export const Main = Html.component({
     h.div.class(styles.shell).children(
       h.header
         .class(styles.header)
-        .children(h.a.class(styles.brand).attr('href', AppRoute.Home.href()).children('Kura')),
+        .children(
+          h.a.class(styles.brand).attr('href', AppRoute.Home.href()).children('Kura'),
+          h.span.class(styles.ticks).attr('aria-hidden', 'true'),
+        ),
       h.main.children(
         AppRoute.match(route, {
           Home: (route) => HomePage(h, { key: AppRoute.printPath(route) }),
@@ -46,9 +49,15 @@ export const Main = Html.component({
             }),
           Tag: (route) =>
             TagPage(h, { key: AppRoute.printPath(route), props: { tag: route.params.tag } }),
-          Admin: (route) => AdminPage(h, { key: AppRoute.printPath(route) }),
+          // One key for every admin route: switching tabs keeps the page and its queries.
+          Admin: () => AdminPage(h, { key: 'admin', props: { section: 'bookmarks' } }),
+          AdminCollections: () => AdminPage(h, { key: 'admin', props: { section: 'collections' } }),
+          AdminTags: () => AdminPage(h, { key: 'admin', props: { section: 'tags' } }),
           NotFound: (route) => NotFoundPage(h, { key: AppRoute.printPath(route) }),
         }),
       ),
+      h.footer
+        .class(styles.footer)
+        .children(h.span.class(styles.ticks).attr('aria-hidden', 'true')),
     ),
 })

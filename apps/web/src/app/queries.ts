@@ -3,6 +3,7 @@ import { Query } from 'effect/ui'
 import {
   AdminSession,
   ApiError,
+  Library,
   NotFound,
   PublicCollection,
   PublicHome,
@@ -15,11 +16,17 @@ import { AdminRpc, PublicRpc } from '../platform/rpc.ts'
 const toApiError = (error: { readonly message: string }) => new ApiError({ message: error.message })
 
 const PublicError = Schema.Union([NotFound, ApiError])
+const AdminError = Schema.Union([Unauthorized, ApiError])
+
+/** Every admin write invalidates both: the owner's library and the pages visitors read. */
+export const LibraryTag = Query.Tag('library')
+export const PublicPagesTag = Query.Tag('public-pages')
 
 export class GetHome extends Query.Service<GetHome>()('kura/GetHome', {
   success: PublicHome,
   error: ApiError,
   staleTime: '30 seconds',
+  tags: [PublicPagesTag],
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
@@ -37,6 +44,7 @@ export class GetCollection extends Query.Service<GetCollection>()('kura/GetColle
   success: PublicCollection,
   error: PublicError,
   staleTime: '30 seconds',
+  tags: [PublicPagesTag],
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
@@ -54,6 +62,7 @@ export class GetTag extends Query.Service<GetTag>()('kura/GetTag', {
   success: PublicTag,
   error: PublicError,
   staleTime: '30 seconds',
+  tags: [PublicPagesTag],
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
@@ -68,8 +77,8 @@ export class GetTag extends Query.Service<GetTag>()('kura/GetTag', {
 
 export class GetSession extends Query.Service<GetSession>()('kura/GetSession', {
   success: AdminSession,
-  error: Schema.Union([Unauthorized, ApiError]),
-  staleTime: '30 seconds',
+  error: AdminError,
+  staleTime: '5 minutes',
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
@@ -77,6 +86,24 @@ export class GetSession extends Query.Service<GetSession>()('kura/GetSession', {
       return () =>
         rpc
           .adminSessionGet()
+          .pipe(Effect.catchTag('RpcClientError', (error) => Effect.fail(toApiError(error))))
+    }),
+  )
+}
+
+/** Everything the owner manages, in one read. The admin panels share this one cache entry. */
+export class GetLibrary extends Query.Service<GetLibrary>()('kura/GetLibrary', {
+  success: Library,
+  error: AdminError,
+  staleTime: '30 seconds',
+  tags: [LibraryTag],
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const rpc = yield* AdminRpc
+      return () =>
+        rpc
+          .adminLibraryGet()
           .pipe(Effect.catchTag('RpcClientError', (error) => Effect.fail(toApiError(error))))
     }),
   )

@@ -1,12 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Kura">
-  <rect width="64" height="64" rx="14" fill="#172033" />
-  <path
-    d="M20 41 32 19l12 22"
-    fill="none"
-    stroke="#f8fafc"
-    stroke-width="6"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <circle cx="32" cy="46" r="3.5" fill="#f8fafc" />
+  <rect width="64" height="64" rx="12" fill="#f3efd2" />
+  <g style="mix-blend-mode: multiply">
+    <rect x="9" y="11" width="40" height="44" rx="6" fill="#ff4fc4" />
+    <rect x="16" y="7" width="40" height="44" rx="6" fill="#18a8ec" opacity=".85" />
+  </g>
+  <path d="M25 17v30M25 33l14-16M30 28l11 19" fill="none" stroke="#1c2033" stroke-width="6.5" stroke-linecap="square" />
 </svg>

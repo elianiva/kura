@@ -14,8 +14,12 @@ import {
   PublicRpc,
   Unauthorized,
 } from '@kura/rpc'
+import { PageFetchError, type PageFetcher } from './contexts/bookmarks/store.ts'
 import { PublishingStoreError, type PublishingStore } from './contexts/publishing/store.ts'
 import { handlerFor } from './handler.ts'
+import { d1BookmarkStore } from './platform/d1-bookmark-store.ts'
+import { d1PublishingStore } from './platform/d1-publishing-store.ts'
+import { testDatabase } from './platform/test-database.ts'
 
 type WebHandler = Readonly<{
   handler: (request: Request) => Promise<Response>
@@ -58,13 +62,21 @@ const emptyStore: PublishingStore['Service'] = {
   tag: () => Effect.undefined,
 }
 
-const handlerWith = (
-  store: PublishingStore['Service'] = emptyStore,
-  verifier: Parameters<typeof handlerFor>[0]['verifier'] = (token) =>
-    token === 'owner-token'
-      ? Effect.succeed({ email: 'owner@kura.test' })
-      : Effect.fail(new Unauthorized({ message: 'Sign in through Cloudflare Access.' })),
-) => handlerFor({ store, verifier })
+const ownerVerifier: Parameters<typeof handlerFor>[0]['verifier'] = (token) =>
+  token === 'owner-token'
+    ? Effect.succeed({ email: 'owner@kura.test' })
+    : Effect.fail(new Unauthorized({ message: 'Sign in through Cloudflare Access.' }))
+
+const noPages: PageFetcher['Service'] = () =>
+  Effect.fail(new PageFetchError({ reason: 'failed', message: 'offline' }))
+
+const handlerWith = (store: PublishingStore['Service'] = emptyStore) =>
+  handlerFor({
+    store,
+    bookmarks: d1BookmarkStore(testDatabase().runner),
+    fetcher: noPages,
+    verifier: ownerVerifier,
+  })
 
 const callPublic = <A, E>(
   webHandler: WebHandler,
@@ -193,4 +205,215 @@ test('a declared ApiError crosses the RPC transport', async () => {
   )
 
   expect(failure).toMatchObject({ _tag: 'ApiError', message: 'Declared failure' })
+})
+
+/** One database behind both RPC groups, as in the Worker, so an admin write shows on the public pages. */
+const kura = (fetcher: PageFetcher['Service'] = noPages) => {
+  const { runner } = testDatabase()
+  let next = 0
+  const webHandler = handlerFor({
+    store: d1PublishingStore(runner),
+    bookmarks: d1BookmarkStore(runner),
+    fetcher,
+    verifier: ownerVerifier,
+    newId: () => `id-${++next}`,
+  })
+  const admin = <A, E>(
+    call: (
+      client: RpcClient.FromGroup<typeof AdminRpc, RpcClientError.RpcClientError>,
+    ) => Effect.Effect<A, E>,
+  ) =>
+    run(
+      webHandler,
+      ADMIN_RPC_PATH,
+      Effect.gen(function* () {
+        return yield* call(yield* RpcClient.make(AdminRpc))
+      }),
+      { 'cf-access-jwt-assertion': 'owner-token' },
+    )
+  return { webHandler, admin }
+}
+
+const draft = {
+  id: null,
+  description: null,
+  tags: [],
+  collectionId: null,
+} as const
+
+test('the owner saves a bookmark: tags become kebab-case, and saving the URL again updates it', async () => {
+  const { admin } = kura()
+
+  const first = await admin((c) =>
+    c.adminBookmarkSave({
+      ...draft,
+      url: 'https://effect.website/ui',
+      title: '  Effect   UI ',
+      tags: ['Effect UI', 'effect-ui', ' TypeScript '],
+    }),
+  )
+  const again = await admin((c) =>
+    c.adminBookmarkSave({ ...draft, url: 'https://effect.website/ui', title: 'Effect UI docs' }),
+  )
+  const library = await admin((c) => c.adminLibraryGet())
+
+  expect(first).toMatchObject({ title: 'Effect UI', tags: ['effect-ui', 'typescript'] })
+  expect(again.id).toBe(first.id)
+  expect(library.bookmarks.map((b) => [b.title, b.tags])).toEqual([['Effect UI docs', []]])
+})
+
+test('a save breaking a rule is Invalid with a message the admin shows', async () => {
+  const { admin } = kura()
+  const a = await admin((c) =>
+    c.adminBookmarkSave({ ...draft, url: 'https://a.example', title: 'A' }),
+  )
+  await admin((c) => c.adminBookmarkSave({ ...draft, url: 'https://b.example', title: 'B' }))
+
+  const failures = await Promise.all([
+    admin((c) =>
+      Effect.flip(c.adminBookmarkSave({ ...draft, url: 'https://c.example', title: ' ' })),
+    ),
+    admin((c) =>
+      Effect.flip(c.adminBookmarkSave({ ...draft, url: 'ftp://c.example', title: 'C' })),
+    ),
+    // Editing A onto B's URL would make two bookmarks share it.
+    admin((c) =>
+      Effect.flip(
+        c.adminBookmarkSave({ ...draft, id: a.id, url: 'https://b.example/', title: 'A' }),
+      ),
+    ),
+    admin((c) =>
+      Effect.flip(
+        c.adminBookmarkSave({
+          ...draft,
+          url: 'https://c.example',
+          title: 'C',
+          collectionId: 'gone',
+        }),
+      ),
+    ),
+  ])
+
+  expect(failures.map((f) => [f._tag, f.message])).toEqual([
+    ['Invalid', 'A bookmark needs a title.'],
+    ['Invalid', 'Only http and https URLs can be saved.'],
+    ['Invalid', 'Another bookmark already has this URL.'],
+    ['Invalid', 'That collection no longer exists.'],
+  ])
+})
+
+test('visibility, moves, and deleting a collection reach the public pages at once', async () => {
+  const { webHandler, admin } = kura()
+  const reading = await admin((c) =>
+    c.adminCollectionCreate({ name: 'Reading List', slug: '', visibility: 'public' }),
+  )
+  const saved = await admin((c) =>
+    c.adminBookmarkSave({ ...draft, url: 'https://a.example', title: 'A', tags: ['web'] }),
+  )
+  const publicHome = () => callPublic(webHandler, (c) => c.publicHomeGet())
+
+  // Unsorted is private.
+  expect((await publicHome()).tags).toEqual([])
+
+  await admin((c) => c.adminBookmarkMove({ id: saved.id, collectionId: reading.id }))
+  expect(reading.slug).toBe('reading-list')
+  expect(await publicHome()).toEqual({
+    collections: [{ slug: 'reading-list', name: 'Reading List', bookmarkCount: 1 }],
+    tags: [{ name: 'web', bookmarkCount: 1 }],
+  })
+
+  await admin((c) =>
+    c.adminCollectionUpdate({
+      id: reading.id,
+      name: 'Reading List',
+      slug: 'reading-list',
+      visibility: 'private',
+    }),
+  )
+  expect(await publicHome()).toEqual({ collections: [], tags: [] })
+
+  await admin((c) => c.adminCollectionDelete({ id: reading.id }))
+  const library = await admin((c) => c.adminLibraryGet())
+  expect(library.collections).toEqual([])
+  expect(library.bookmarks.map((b) => b.collectionId)).toEqual([null])
+})
+
+test('two collections cannot share a slug, and a missing record is NotFound', async () => {
+  const { admin } = kura()
+  await admin((c) =>
+    c.adminCollectionCreate({ name: 'Effect', slug: 'effect', visibility: 'public' }),
+  )
+
+  const taken = await admin((c) =>
+    Effect.flip(c.adminCollectionCreate({ name: 'Other', slug: 'Effect', visibility: 'public' })),
+  )
+  const missing = await admin((c) => Effect.flip(c.adminBookmarkDelete({ id: 'nope' })))
+  const missingTag = await admin((c) => Effect.flip(c.adminTagDelete({ name: 'nope' })))
+
+  expect(taken).toMatchObject({
+    _tag: 'Invalid',
+    message: 'Another collection already has this slug.',
+  })
+  expect(missing).toMatchObject({ _tag: 'NotFound' })
+  expect(missingTag).toMatchObject({ _tag: 'NotFound' })
+})
+
+test('renaming a tag merges it into an existing one, and deleting it keeps the bookmarks', async () => {
+  const { admin } = kura()
+  await admin((c) =>
+    c.adminBookmarkSave({
+      ...draft,
+      url: 'https://a.example',
+      title: 'A',
+      tags: ['ts', 'typescript'],
+    }),
+  )
+  await admin((c) =>
+    c.adminBookmarkSave({ ...draft, url: 'https://b.example', title: 'B', tags: ['ts'] }),
+  )
+
+  await admin((c) => c.adminTagRename({ from: 'ts', to: 'TypeScript' }))
+  expect((await admin((c) => c.adminLibraryGet())).tags).toEqual([
+    { name: 'typescript', bookmarkCount: 2 },
+  ])
+
+  await admin((c) => c.adminTagDelete({ name: 'typescript' }))
+  const library = await admin((c) => c.adminLibraryGet())
+  expect(library.tags).toEqual([])
+  expect(library.bookmarks).toHaveLength(2)
+})
+
+test('a Preview reads the page, prefers its canonical URL, and opens empty when the fetch fails', async () => {
+  const pages: PageFetcher['Service'] = (url) =>
+    url.hostname === 'down.example'
+      ? Effect.fail(new PageFetchError({ reason: 'failed', message: 'timeout' }))
+      : Effect.succeed({
+          url: url.href,
+          html: `<title>Plain</title><meta property="og:title" content="From OG">
+            <link rel="canonical" href="/post"><meta name="keywords" content="Effect UI, web">`,
+        })
+  const { admin } = kura(pages)
+
+  const preview = await admin((c) => c.adminPreviewGet({ url: 'https://blog.example/post?utm=x' }))
+  const down = await admin((c) => c.adminPreviewGet({ url: 'https://down.example' }))
+  const refused = await admin((c) =>
+    Effect.flip(c.adminPreviewGet({ url: 'http://127.0.0.1/admin' })),
+  )
+
+  expect(preview).toEqual({
+    url: 'https://blog.example/post',
+    title: 'From OG',
+    description: null,
+    suggestedTags: ['effect-ui', 'web'],
+  })
+  expect(down).toEqual({
+    url: 'https://down.example/',
+    title: null,
+    description: null,
+    suggestedTags: [],
+  })
+  expect(refused).toMatchObject({
+    _tag: 'Invalid',
+    message: 'Kura does not read private or internal addresses.',
+  })
 })

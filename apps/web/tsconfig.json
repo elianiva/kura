@@ -11,7 +11,7 @@
             "options": { "allowedUnstableApis": ["effect/ui"] }
           },
           {
-            "include": ["src/app/pages/*.ts"],
+            "include": ["src/app/pages/*.ts", "src/app/admin/*.ts"],
             "options": { "allowedUnstableApis": ["effect/ui", "effect/reactivity"] }
           },
           {

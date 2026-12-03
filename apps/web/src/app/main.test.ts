@@ -60,6 +60,8 @@ const fakeRpc = (
     } as unknown as PublicRpc['Service']),
     Layer.succeed(AdminRpc, {
       adminSessionGet: () => options.session ?? Effect.succeed({ email: 'owner@kura.test' }),
+      adminLibraryGet: () =>
+        options.session ?? Effect.succeed({ bookmarks: [], collections: [], tags: [] }),
     } as unknown as AdminRpc['Service']),
   )
 }

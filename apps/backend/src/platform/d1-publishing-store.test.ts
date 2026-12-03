@@ -1,27 +1,10 @@
-import { readFileSync } from 'node:fs'
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import * as Effect from 'effect/Effect'
 import { expect, test } from 'vitest'
 import { d1PublishingStore } from './d1-publishing-store.ts'
-import type { SqlRunner } from './sql.ts'
+import { testDatabase } from './test-database.ts'
 
-const migration = readFileSync(new URL('../../migrations/0001_init.sql', import.meta.url), 'utf8')
-
-/** SQLite from Node behind the same shape as a D1 binding, so the real SQL and schema run. */
 const database = () => {
-  const sqlite = new DatabaseSync(':memory:')
-  sqlite.exec('PRAGMA foreign_keys = ON')
-  sqlite.exec(migration)
-  const runner: SqlRunner = {
-    prepare: (query) => ({
-      bind: (...values) => ({
-        all: <T>() =>
-          Promise.resolve({
-            results: sqlite.prepare(query).all(...(values as Array<SQLInputValue>)) as Array<T>,
-          }),
-      }),
-    }),
-  }
+  const { sqlite, runner } = testDatabase()
   return { sqlite, store: d1PublishingStore(runner) }
 }
 

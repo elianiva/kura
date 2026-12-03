@@ -1,7 +1,9 @@
 import * as Sentry from '@sentry/cloudflare'
 import { handlerFor, type Env } from './handler.ts'
 import { accessVerifier } from './platform/access.ts'
+import { d1BookmarkStore } from './platform/d1-bookmark-store.ts'
 import { d1PublishingStore } from './platform/d1-publishing-store.ts'
+import { pageFetcher } from './platform/page-fetcher.ts'
 
 export type { Env }
 
@@ -14,6 +16,8 @@ const handlerForEnv = (env: Env) => {
       env,
       handler: handlerFor({
         store: d1PublishingStore(env.DB),
+        bookmarks: d1BookmarkStore(env.DB),
+        fetcher: pageFetcher(),
         verifier: accessVerifier({
           teamDomain: env.ACCESS_TEAM_DOMAIN,
           aud: env.ACCESS_AUD,

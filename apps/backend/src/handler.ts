@@ -5,8 +5,9 @@ import * as HttpRouter from 'effect/http/HttpRouter'
 import * as Layer from 'effect/Layer'
 import { RpcSerialization, RpcServer } from 'effect/rpc'
 import { AdminRpc, ApiError, ADMIN_RPC_PATH, PUBLIC_RPC_PATH, PublicRpc } from '@kura/rpc'
-import { AdminHandlers } from './contexts/admin/handlers.ts'
 import { AccessVerifier, AdminAuthLive } from './contexts/admin/auth.ts'
+import { BookmarkHandlers } from './contexts/bookmarks/handlers.ts'
+import { BookmarkStore, NewId, PageFetcher } from './contexts/bookmarks/store.ts'
 import { PublishingHandlers } from './contexts/publishing/handlers.ts'
 import { PublishingStore } from './contexts/publishing/store.ts'
 import type { SqlRunner } from './platform/sql.ts'
@@ -53,13 +54,17 @@ const SentryErrors = ErrorReporter.layer(
 const SentryLive = Layer.mergeAll(SentryErrors, layerTracer, layerLogger)
 
 /**
- * The dependencies the RPC surface needs: a store for visitors' reads and a
- * verifier for the owner's Access token. The Worker supplies the real ones from
- * its bindings. A test passes fakes and never starts the Worker.
+ * The dependencies the RPC surface needs: a store for visitors' reads, the
+ * owner's bookmark store and page fetcher, and a verifier for the owner's
+ * Access token. The Worker supplies the real ones from its bindings. A test
+ * passes fakes and never starts the Worker.
  */
 export type HandlerInput = Readonly<{
   store: PublishingStore['Service']
+  bookmarks: BookmarkStore['Service']
+  fetcher: PageFetcher['Service']
   verifier: AccessVerifier['Service']
+  newId?: NewId['Service']
 }>
 
 export const handlerFor = (input: HandlerInput) => {
@@ -77,9 +82,16 @@ export const handlerFor = (input: HandlerInput) => {
     path: ADMIN_RPC_PATH,
     protocol: 'http',
   }).pipe(
-    Layer.provide(AdminHandlers),
+    Layer.provide(BookmarkHandlers),
     Layer.provide(AdminAuthLive),
-    Layer.provide(Layer.succeed(AccessVerifier, input.verifier)),
+    Layer.provide(
+      Layer.mergeAll(
+        Layer.succeed(AccessVerifier, input.verifier),
+        Layer.succeed(BookmarkStore, input.bookmarks),
+        Layer.succeed(PageFetcher, input.fetcher),
+        Layer.succeed(NewId, input.newId ?? (() => crypto.randomUUID())),
+      ),
+    ),
   )
 
   return HttpRouter.toWebHandler(

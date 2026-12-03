@@ -23,6 +23,18 @@ export class NotFound extends Schema.TaggedError<NotFound, { readonly brand: uni
   },
 ) {}
 
+/**
+ * The owner's request breaks a rule: an empty title, a URL that is not http or
+ * https, a slug or URL another record already has, or a private address for a
+ * Preview. The message says which, in words the admin shows as is.
+ */
+export class Invalid extends Schema.TaggedError<Invalid, { readonly brand: unique symbol }>()(
+  'Invalid',
+  {
+    message: Schema.String,
+  },
+) {}
+
 /** The request carries no valid Cloudflare Access token. The admin group answers every call with it. */
 export class Unauthorized extends Schema.TaggedError<
   Unauthorized,
