@@ -305,17 +305,23 @@ export const styles = {
     columnGap: { base: '5', md: '8' },
     rowGap: { base: '10', md: '12' },
     '& > li': { '--spot': 'token(colors.pink)', '--cx': '52%', '--cy': '24%', '--rw': '50%' },
-    '& > li:nth-child(3n+2)': {
+    '& > li:nth-child(4n+2)': {
       '--spot': 'token(colors.blue)',
       '--cx': '8%',
       '--cy': '30%',
       '--rw': '64%',
     },
-    '& > li:nth-child(3n)': {
+    '& > li:nth-child(4n+3)': {
       '--spot': 'token(colors.mint)',
       '--cx': '30%',
       '--cy': '6%',
       '--rw': '40%',
+    },
+    '& > li:nth-child(4n)': {
+      '--spot': 'token(colors.sun)',
+      '--cx': '70%',
+      '--cy': '14%',
+      '--rw': '46%',
     },
   }),
   poster: css({
@@ -402,8 +408,9 @@ export const styles = {
     rowGap: '1.5',
     columnGap: '2.5',
     '& > li': { '--spot': 'token(colors.blush)' },
-    '& > li:nth-child(3n+2)': { '--spot': 'rgba(24, 168, 236, 0.4)' },
-    '& > li:nth-child(3n)': { '--spot': 'rgba(132, 173, 152, 0.55)' },
+    '& > li:nth-child(4n+2)': { '--spot': 'rgba(31, 182, 255, 0.4)' },
+    '& > li:nth-child(4n+3)': { '--spot': 'rgba(116, 224, 192, 0.6)' },
+    '& > li:nth-child(4n)': { '--spot': 'rgba(255, 228, 94, 0.75)' },
   }),
   stamp: css({
     display: 'inline-flex',
@@ -438,8 +445,9 @@ export const styles = {
     rowGap: { base: '10', md: '12' },
     counterReset: 'card',
     '& > li': { counterIncrement: 'card', '--spot': 'token(colors.pink)' },
-    '& > li:nth-child(3n+2)': { '--spot': 'token(colors.blue)' },
-    '& > li:nth-child(3n)': { '--spot': 'token(colors.mint)' },
+    '& > li:nth-child(4n+2)': { '--spot': 'token(colors.blue)' },
+    '& > li:nth-child(4n+3)': { '--spot': 'token(colors.mint)' },
+    '& > li:nth-child(4n)': { '--spot': 'token(colors.sun)' },
   }),
   card: css({
     position: 'relative',
