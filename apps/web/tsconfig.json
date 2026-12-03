@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"],
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "overrides": [
+          {
+            "include": ["src/**/*.ts"],
+            "options": { "allowedUnstableApis": ["effect/ui"] }
+          },
+          {
+            "include": ["src/platform/**/*.ts"],
+            "options": { "allowedUnstableApis": ["effect/ui", "effect/rpc", "effect/http"] }
+          }
+        ]
+      }
+    ]
+  },
+  "include": ["src/**/*.ts", "vite.config.ts", "panda.config.ts"]
+}
