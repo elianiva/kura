@@ -108,8 +108,9 @@ may register only these redirect URIs:
   MCP Inspector.
 - The list in `MCP_REDIRECT_URIS` in `alchemy.run.ts`: Claude
   (`claude.ai` and `claude.com`), Cursor's web callback and its older
-  `cursor://` scheme, `vscode.dev`, ChatGPT, and Amp on the web
-  (`https://ampcode.com/auth/mcp/callback` and `.../callback/*`).
+  `cursor://` scheme, `vscode.dev`, ChatGPT, Amp on the web
+  (`https://ampcode.com/auth/mcp/callback` and `.../callback/*`), and Executor
+  (`https://executor.sh/api/oauth/callback`).
 
 Access refuses any other URI when the client registers, with
 `redirect_uri is not allowed by the account configuration`. The client shows its

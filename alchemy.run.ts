@@ -105,6 +105,8 @@ const MCP_REDIRECT_URIS = [
   // Amp on the web (ampcode.com MCP server settings): a shared callback, or one per client.
   'https://ampcode.com/auth/mcp/callback',
   'https://ampcode.com/auth/mcp/callback/*',
+  // Executor (executor.sh).
+  'https://executor.sh/api/oauth/callback',
 ]
 
 const requireEnv = (name: string) =>
