@@ -68,6 +68,20 @@ export const d1PublishingStore = (db: SqlRunner): PublishingStore['Service'] => 
       }
     }),
 
+    bookmarks: Effect.map(
+      all<BookmarkRow & { collection_slug: string; collection_name: string }>(
+        `SELECT ${bookmarkColumns}, c.slug AS collection_slug, c.name AS collection_name
+         FROM bookmarks b JOIN collections c ON c.id = b.collection_id
+         WHERE c.visibility = 'public'
+         ORDER BY b.created_at DESC, b.id`,
+      ),
+      (rows) =>
+        rows.map((row) => ({
+          ...toBookmark(row),
+          collection: { slug: row.collection_slug, name: row.collection_name },
+        })),
+    ),
+
     collection: (slug) =>
       Effect.gen(function* () {
         const [collection] = yield* all<{ id: string; slug: string; name: string }>(

@@ -46,16 +46,31 @@ export const TagStamps = <M>(
     ),
   )
 
-export const BookmarkList = <M>(h: Html.H<M>, bookmarks: ReadonlyArray<Bookmark>) =>
+/** A search result also names its collection, as a link. */
+type Listed = Bookmark & Readonly<{ collection?: Readonly<{ slug: string; name: string }> }>
+
+export const BookmarkList = <M>(
+  h: Html.H<M>,
+  bookmarks: ReadonlyArray<Listed>,
+  empty = 'No bookmarks yet.',
+) =>
   bookmarks.length === 0
-    ? h.p.class(styles.message).children('No bookmarks yet.')
+    ? h.p.class(styles.message).children(empty)
     : h.ul.class(styles.cards).children(
         bookmarks.map((bookmark) =>
           h.li.key(bookmark.id).children(
             h.article.class(styles.card).children(
-              h.div
-                .class(styles.cardTop)
-                .children(h.span.class(styles.host).children(hostOf(bookmark.url))),
+              h.div.class(styles.cardTop).children(
+                bookmark.collection !== undefined &&
+                  h.a
+                    .class(styles.cardCollection)
+                    .attr(
+                      'href',
+                      AppRoute.Collection.href({ params: { slug: bookmark.collection.slug } }),
+                    )
+                    .children(bookmark.collection.name),
+                h.span.class(styles.host).children(hostOf(bookmark.url)),
+              ),
               h.a
                 .class(styles.cardTitle)
                 .attrs({ href: bookmark.url, target: '_blank', rel: 'noopener noreferrer' })

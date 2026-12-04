@@ -44,6 +44,13 @@ export const PublicTag = Schema.Struct({
 })
 export type PublicTag = typeof PublicTag.Type
 
+/** A public bookmark with the collection it sits in: one entry of the home page's search. */
+export const PublicBookmark = Schema.Struct({
+  ...Bookmark.fields,
+  collection: Schema.Struct({ slug: Schema.String, name: Schema.String }),
+})
+export type PublicBookmark = typeof PublicBookmark.Type
+
 /** What a visitor can read. Nothing here shows a private collection or an unsorted bookmark. */
 export class PublicRpc extends RpcGroup.make(
   Rpc.make('publicHomeGet', {
@@ -54,6 +61,11 @@ export class PublicRpc extends RpcGroup.make(
     payload: { slug: Schema.String },
     success: PublicCollection,
     error: Schema.Union([NotFound, ApiError]),
+  }),
+  /** Every public bookmark, newest first. The browser searches them itself. */
+  Rpc.make('publicBookmarksGet', {
+    success: Schema.Array(PublicBookmark),
+    error: ApiError,
   }),
   Rpc.make('publicTagGet', {
     payload: { tag: Schema.String },

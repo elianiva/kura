@@ -47,6 +47,13 @@ const fakeRpc = (
   return Layer.mergeAll(
     Layer.succeed(PublicRpc, {
       publicHomeGet: () => Effect.succeed(home),
+      publicBookmarksGet: () =>
+        Effect.succeed(
+          collection.bookmarks.map((b) => ({
+            ...b,
+            collection: { slug: 'frameworks', name: 'Frameworks' },
+          })),
+        ),
       publicCollectionGet: ({ slug }: { slug: string }) =>
         options.unavailable
           ? Effect.fail(new ApiError({ message: 'Unavailable' }))
@@ -99,6 +106,42 @@ test('the home page lists public collections and tags as links', () =>
       expect(play.root.head().title).toBe('Kura')
       yield* play.expect(link('Frameworks')).toHaveAttributes({ href: '/c/frameworks' })
       yield* play.expect(link('effect')).toHaveAttributes({ href: '/t/effect' })
+    }),
+  ))
+
+test('the home search runs on Enter or a tag pick and keeps the text in the URL', () =>
+  run(
+    '/',
+    Effect.gen(function* () {
+      const play = yield* mountApp
+      const router = yield* Router.Router
+      const box = HtmlLocator.role('searchbox', { name: 'Search bookmarks' })
+      yield* play.type(box, 'framewrk')
+      // Typing alone does not search.
+      yield* play.expect(link('Effect UI')).toBeAbsent()
+      expect(router.location().url).toBe('/')
+      yield* play.submit(box)
+      // A typo in the collection's name still finds both of its bookmarks.
+      yield* play.expect(link('Effect UI')).toExist()
+      yield* play.expect(link('Bare')).toExist()
+      expect(router.location().url).toBe('/?q=framewrk')
+
+      yield* play.type(box, 'framewrk #eff')
+      yield* play.click(HtmlLocator.role('button', { name: '#effect' }))
+      yield* play.expect(link('Effect UI')).toExist()
+      yield* play.expect(link('Bare')).toBeAbsent()
+      expect(router.location().url).toBe('/?q=framewrk+%23effect+')
+    }),
+  ))
+
+test('a search link opens with its results', () =>
+  run(
+    '/?q=%23effect',
+    Effect.gen(function* () {
+      const play = yield* mountApp
+      yield* play.expect(link('Effect UI')).toExist()
+      yield* play.expect(link('Bare')).toBeAbsent()
+      yield* play.expect(link('Frameworks')).toHaveAttributes({ href: '/c/frameworks' })
     }),
   ))
 

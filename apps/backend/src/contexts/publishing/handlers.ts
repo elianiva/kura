@@ -14,6 +14,8 @@ export const PublishingHandlers = PublicRpc.toLayer(
     return PublicRpc.of({
       publicHomeGet: () =>
         store.home.pipe(Effect.catch(unavailable), Effect.withSpan('publicHomeGet')),
+      publicBookmarksGet: () =>
+        store.bookmarks.pipe(Effect.catch(unavailable), Effect.withSpan('publicBookmarksGet')),
       publicCollectionGet: ({ slug }) =>
         store.collection(slug).pipe(
           Effect.catch(unavailable),

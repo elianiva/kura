@@ -41,7 +41,8 @@ export const Main = Html.component({
         ),
       h.main.children(
         AppRoute.match(route, {
-          Home: (route) => HomePage(h, { key: AppRoute.printPath(route) }),
+          // Keyed by path only: typing in the search patches `q` and keeps the page.
+          Home: (route) => HomePage(h, { key: AppRoute.printPath(route), props: { route } }),
           Collection: (route) =>
             CollectionPage(h, {
               key: AppRoute.printPath(route),

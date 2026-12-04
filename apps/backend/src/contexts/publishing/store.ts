@@ -20,6 +20,7 @@ export type Collection = Readonly<{
   name: string
   bookmarks: ReadonlyArray<Bookmark>
 }>
+export type PublicBookmark = Bookmark & Readonly<{ collection: { slug: string; name: string } }>
 export type Tag = Readonly<{ name: string; bookmarks: ReadonlyArray<Bookmark> }>
 
 export class PublishingStoreError extends Schema.TaggedError<
@@ -36,6 +37,8 @@ export class PublishingStore extends Context.Service<
   PublishingStore,
   Readonly<{
     home: Effect.Effect<Home, PublishingStoreError>
+    /** Every public bookmark, newest first. */
+    bookmarks: Effect.Effect<ReadonlyArray<PublicBookmark>, PublishingStoreError>
     collection: (slug: string) => Effect.Effect<Collection | undefined, PublishingStoreError>
     tag: (name: string) => Effect.Effect<Tag | undefined, PublishingStoreError>
   }>

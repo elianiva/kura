@@ -28,6 +28,7 @@ export {
 export {
   Bookmark,
   CollectionSummary,
+  PublicBookmark,
   PublicCollection,
   PublicHome,
   PublicRpc,

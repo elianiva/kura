@@ -73,6 +73,19 @@ test('a tag page never shows a private or unsorted bookmark', async () => {
   expect(await Effect.runPromise(store.tag('only-private'))).toBeUndefined()
 })
 
+test('the search list has every public bookmark with its collection, and nothing else', async () => {
+  const { store } = seed()
+
+  const bookmarks = await Effect.runPromise(store.bookmarks)
+
+  expect(bookmarks.map((b) => [b.id, b.collection.slug, b.tags])).toEqual([
+    ['b3', 'reading', ['typescript']],
+    ['b2', 'effect', ['effect']],
+    ['b1', 'effect', ['effect', 'typescript']],
+  ])
+  expect(bookmarks[0]?.collection.name).toBe('Reading')
+})
+
 test('making a collection private removes its bookmarks from every public page at once', async () => {
   const { sqlite, store } = seed()
 
@@ -82,6 +95,7 @@ test('making a collection private removes its bookmarks from every public page a
   const home = await Effect.runPromise(store.home)
   expect(home.collections.map((c) => c.slug)).toEqual(['reading'])
   expect(home.tags).toEqual([{ name: 'typescript', bookmarkCount: 1 }])
+  expect((await Effect.runPromise(store.bookmarks)).map((b) => b.id)).toEqual(['b3'])
   expect((await Effect.runPromise(store.tag('typescript')))?.bookmarks.map((b) => b.id)).toEqual([
     'b3',
   ])

@@ -16,7 +16,8 @@ glossary is in [CONTEXT.md](../CONTEXT.md).
 | **Suggested tag**   | A keyword the page declares in its own meta tags. It is not a Tag until the owner accepts it.                                                                                                 |
 | **Visibility**      | `private` or `public`. Set on a collection only.                                                                                                                                              |
 | **Slug**            | The unique URL name of a collection.                                                                                                                                                          |
-| **Home page**       | `/`. Lists the public collections and public tags.                                                                                                                                            |
+| **Home page**       | `/`. Lists the public collections and public tags, and has the search.                                                                                                                        |
+| **Search**          | The search on the home page, at `/?q=`. Words match public bookmarks fuzzily; `#tag` keeps only bookmarks with a tag that starts with it. It runs in the browser over every public bookmark.  |
 | **Collection page** | `/c/:slug`. Lists the bookmarks of a public collection.                                                                                                                                       |
 | **Tag page**        | `/t/:tag`. Lists every bookmark with that tag that sits in a public collection.                                                                                                               |
 | **Admin**           | `/admin`. Where the owner manages bookmarks, collections, and tags. Behind Cloudflare Access.                                                                                                 |
@@ -29,7 +30,7 @@ glossary is in [CONTEXT.md](../CONTEXT.md).
 2. A bookmark is public only when its collection is public. There is no per-bookmark visibility.
 3. A URL is unique across all bookmarks. Saving it again updates the existing bookmark. Uniqueness uses the canonical URL when the page declares one.
 4. A tag page never shows a bookmark from a private collection or from unsorted. A tag with no public bookmark has no page and is not listed on the home page.
-5. Making a collection private removes it from the home page, its collection page, and every tag page immediately.
+5. Making a collection private removes it from the home page, its collection page, every tag page, and the search immediately.
 6. Collections are flat. No nesting.
 7. Deleting a collection moves its bookmarks to unsorted. It does not delete them.
 8. When the owner pastes a URL, Kura fetches the page and returns a Preview. The owner edits the fields and saves. Kura stores what the owner saved, not the Preview. It keeps no copy of the page and never refreshes a bookmark on its own.

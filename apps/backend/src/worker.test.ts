@@ -58,6 +58,7 @@ const run = <A, E>(
 
 const emptyStore: PublishingStore['Service'] = {
   home: Effect.succeed({ collections: [], tags: [] }),
+  bookmarks: Effect.succeed([]),
   collection: () => Effect.undefined,
   tag: () => Effect.undefined,
 }
@@ -321,9 +322,11 @@ test('visibility, moves, and deleting a collection reach the public pages at onc
     c.adminBookmarkSave({ ...draft, url: 'https://a.example', title: 'A', tags: ['web'] }),
   )
   const publicHome = () => callPublic(webHandler, (c) => c.publicHomeGet())
+  const publicSearch = () => callPublic(webHandler, (c) => c.publicBookmarksGet())
 
   // Unsorted is private.
   expect((await publicHome()).tags).toEqual([])
+  expect(await publicSearch()).toEqual([])
 
   await admin((c) => c.adminBookmarkMove({ id: saved.id, collectionId: reading.id }))
   expect(reading.slug).toBe('reading-list')
@@ -331,6 +334,16 @@ test('visibility, moves, and deleting a collection reach the public pages at onc
     collections: [{ slug: 'reading-list', name: 'Reading List', bookmarkCount: 1 }],
     tags: [{ name: 'web', bookmarkCount: 1 }],
   })
+  expect(await publicSearch()).toEqual([
+    {
+      id: saved.id,
+      url: 'https://a.example/',
+      title: 'A',
+      description: null,
+      tags: ['web'],
+      collection: { slug: 'reading-list', name: 'Reading List' },
+    },
+  ])
 
   await admin((c) =>
     c.adminCollectionUpdate({
@@ -341,6 +354,7 @@ test('visibility, moves, and deleting a collection reach the public pages at onc
     }),
   )
   expect(await publicHome()).toEqual({ collections: [], tags: [] })
+  expect(await publicSearch()).toEqual([])
 
   await admin((c) => c.adminCollectionDelete({ id: reading.id }))
   const library = await admin((c) => c.adminLibraryGet())

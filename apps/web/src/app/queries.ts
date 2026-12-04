@@ -5,6 +5,7 @@ import {
   ApiError,
   Library,
   NotFound,
+  PublicBookmark,
   PublicCollection,
   PublicHome,
   PublicTag,
@@ -34,6 +35,24 @@ export class GetHome extends Query.Service<GetHome>()('kura/GetHome', {
       return () =>
         rpc
           .publicHomeGet()
+          .pipe(Effect.catchTag('RpcClientError', (error) => Effect.fail(toApiError(error))))
+    }),
+  )
+}
+
+/** Every public bookmark, for the home page's search. Loaded on the first search only. */
+export class GetBookmarks extends Query.Service<GetBookmarks>()('kura/GetBookmarks', {
+  success: Schema.Array(PublicBookmark),
+  error: ApiError,
+  staleTime: '30 seconds',
+  tags: [PublicPagesTag],
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const rpc = yield* PublicRpc
+      return () =>
+        rpc
+          .publicBookmarksGet()
           .pipe(Effect.catchTag('RpcClientError', (error) => Effect.fail(toApiError(error))))
     }),
   )

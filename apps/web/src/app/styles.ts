@@ -267,6 +267,25 @@ export const styles = {
     mixBlendMode: 'multiply',
   }),
 
+  /** The home page's search: one heavy field under the title, tag picks below it. */
+  search: css({ display: 'flex', flexDirection: 'column', gap: '3' }),
+  searchInput: css({
+    w: '100%',
+    h: { base: '14', md: '16' },
+    px: { base: '4', md: '5' },
+    fontFamily: 'display',
+    fontWeight: '500',
+    fontSize: { base: 'lg', md: '2xl' },
+    letterSpacing: '-0.01em',
+    color: 'ink',
+    bg: 'sheet',
+    border: '3px solid token(colors.ink)',
+    boxShadow: '6px 6px 0 token(colors.blue)',
+    WebkitAppearance: 'none',
+    _placeholder: { color: 'muted' },
+    _focusVisible: { outline: 'none', boxShadow: '6px 6px 0 token(colors.pink)' },
+  }),
+
   /** A section opens on a heavy rule: its name, then its count. */
   sectionHead: css({
     display: 'flex',
@@ -520,6 +539,22 @@ export const styles = {
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
+  }),
+  /** A search result's collection, above the entry's stretched title link. */
+  cardCollection: css({
+    // Next to the entry's number; the host stays at the right, as on other pages.
+    mr: 'auto',
+    position: 'relative',
+    zIndex: '1',
+    flexShrink: '0',
+    fontFamily: 'mono',
+    fontSize: 'xs',
+    fontWeight: '700',
+    letterSpacing: '0.04em',
+    textTransform: 'uppercase',
+    color: 'ink',
+    textDecoration: 'none',
+    _hover: { textDecoration: 'underline' },
   }),
   description: css({ maxW: '38rem', color: 'muted', lineHeight: '1.55', lineClamp: '4' }),
   /** Tag links sit above the entry's stretched title link. */
