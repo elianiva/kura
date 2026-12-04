@@ -102,6 +102,9 @@ const MCP_REDIRECT_URIS = [
   // ChatGPT connectors: a stable callback, or one per connection.
   'https://chatgpt.com/connector_platform_oauth_redirect',
   'https://chatgpt.com/connector/oauth/*',
+  // Amp on the web (ampcode.com MCP server settings): a shared callback, or one per client.
+  'https://ampcode.com/auth/mcp/callback',
+  'https://ampcode.com/auth/mcp/callback/*',
 ]
 
 const requireEnv = (name: string) =>

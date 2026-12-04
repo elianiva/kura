@@ -108,11 +108,29 @@ may register only these redirect URIs:
   MCP Inspector.
 - The list in `MCP_REDIRECT_URIS` in `alchemy.run.ts`: Claude
   (`claude.ai` and `claude.com`), Cursor's web callback and its older
-  `cursor://` scheme, `vscode.dev`, and ChatGPT.
+  `cursor://` scheme, `vscode.dev`, ChatGPT, and Amp on the web
+  (`https://ampcode.com/auth/mcp/callback` and `.../callback/*`).
 
-To allow another client, find the `redirect_uri` it sends (the address bar of
-the failed sign-in shows it), add it to `MCP_REDIRECT_URIS`, and deploy. An
-`https` URI may end in `/*`; a custom scheme must match exactly.
+Access refuses any other URI when the client registers, with
+`redirect_uri is not allowed by the account configuration`. The client shows its
+own error, such as Amp's "Kura does not accept sign-in from Amp on the web".
+
+To allow another client:
+
+1. Find the `redirect_uri` it registers. Look in the client's docs or its
+   published client metadata, or in the address bar of the failed sign-in.
+2. Check that Access refuses it now. Replace `<uri>` and run:
+
+   ```sh
+   curl -s -X POST https://elianiva.cloudflareaccess.com/cdn-cgi/access/oauth/registration \
+     -H 'content-type: application/json' \
+     -d '{"client_name":"probe","redirect_uris":["<uri>"],"token_endpoint_auth_method":"none"}'
+   ```
+
+3. Add it to `MCP_REDIRECT_URIS`, push to `main`, and wait for the deploy.
+4. Run the same command again. It now answers `201` with a `client_id`.
+
+An `https` URI may end in `/*`; a custom scheme must match exactly.
 
 ### Connect an agent
 
@@ -125,6 +143,8 @@ browser for the Access sign-in, then lists the tools.
 - **Cursor**: add `{ "mcpServers": { "kura": { "url": "https://kura.elianiva.com/mcp" } } }`
   to `~/.cursor/mcp.json`.
 - **VS Code**: run **MCP: Add Server**, choose HTTP, and paste the URL.
+- **Amp**: in [MCP server settings](https://ampcode.com/settings/mcp-servers),
+  click **Add MCP Server** and paste the URL.
 
 ### Check OAuth after a deploy
 
